@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Story - Admin</title>
+<link rel="stylesheet" href="../assets/css/global.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; margin: 0; }
+
+  /* ── Story Grid ── */
+  .story-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px; margin-top: 20px;
+  }
+  .story-card {
+    border: 1px solid #dba7db; border-radius: 12px; overflow: hidden;
+    text-align: center; background: #fff; cursor: pointer;
+    box-shadow: 3px 3px 3px rgb(208, 132, 233);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  .story-card:hover { box-shadow: 5px 3px 10px rgb(122, 80, 122); transform: translateY(-3px); }
+  .story-card img { width: 100%; height: 200px; object-fit: cover; display: block; }
+  .story-info { padding: 10px 8px; flex-grow: 1; }
+  .story-info h4 {
+    margin: 0 0 4px; font-size: 14px; font-weight: 600; color: #333;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .story-info p { margin: 0; font-size: 12px; color: #9b5fa6; font-weight: 500; }
+
+  /* ── Status badge ── */
+  .status-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; margin-top: 4px;
+  }
+  .status-ongoing   { background: #fff3cd; color: #856404; }
+  .status-completed { background: #d1e7dd; color: #0f5132; }
+  .status-hiatus    { background: #f8d7da; color: #842029; }
+
+  /* ── Admin actions ── */
+  .admin-actions {
+    display: flex; justify-content: center; gap: 8px;
+    padding: 10px; border-top: 1px solid #f0e0f0;
+    background: #faf5fa; margin-top: auto;
+  }
+  .admin-actions button {
+    padding: 6px 14px; border: none; border-radius: 999px;
+    cursor: pointer; color: white; font-size: 13px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+  }
+  .edit-btn   { background: #45a872; }
+  .edit-btn:hover   { background: #2e7a52; }
+  .delete-btn { background: #e74c3c; }
+  .delete-btn:hover { background: #c0392b; }
+
+  /* ── Create button ── */
+  .create-btn {
+    padding: 10px 22px; background: #b16bb1; color: white;
+    border: none; border-radius: 999px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+    transition: all 0.2s; box-shadow: 0 4px 12px rgba(177,107,177,0.35);
+  }
+  .create-btn:hover { background: #e065bb; transform: translateY(-1px); }
+
+  /* ── Modal overlay ── */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(109,104,109,0.6);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; backdrop-filter: blur(3px);
+    padding: 16px; overflow-y: auto;
+  }
+
+  /* ── Modal ── */
+  .modal {
+    background: #e2cfdd; width: 100%; max-width: 560px;
+    border-radius: 16px; padding: 28px 24px;
+    position: relative; max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(100,40,100,0.25);
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  .modal h3 { text-align: center; margin: 0 0 20px; font-size: 18px; font-weight: 700; color: #3d1a3d; }
+  .modal-close {
+    position: absolute; top: 12px; right: 14px; font-size: 18px;
+    cursor: pointer; color: #9b5fa6; background: rgba(255,255,255,0.6);
+    border: none; border-radius: 50%; width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center; transition: background 0.2s;
+  }
+  .modal-close:hover { background: #b16bb1; color: #fff; }
+
+  .modal label { display: block; font-size: 13px; font-weight: 600; color: #5a3a5a; margin: 12px 0 4px; }
+  .modal input,
+  .modal textarea,
+  .modal select {
+    width: 100%; padding: 9px 12px; border: none;
+    border-radius: 8px; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; background: rgba(255,255,255,0.75);
+    color: #333; outline: none; transition: box-shadow 0.2s;
+  }
+  .modal input:focus,
+  .modal textarea:focus,
+  .modal select:focus { box-shadow: 0 0 0 2px #b16bb1; }
+  .modal textarea { resize: vertical; min-height: 80px; }
+  .modal input[type="file"] { padding: 6px; background: rgba(255,255,255,0.5); cursor: pointer; }
+
+  /* ── Chapter block ── */
+  .chapter-block {
+    margin-bottom: 12px; padding: 12px;
+    border: 1px solid #d4a8d4; border-radius: 10px;
+    background: rgba(255,255,255,0.4);
+  }
+  .chapter-block h4 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #7a3d7a; }
+  .chapter-block textarea {
+    width: 100%; padding: 8px 10px; border: none; border-radius: 6px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    background: rgba(255,255,255,0.75); resize: vertical; min-height: 80px;
+    outline: none;
+  }
+  .chapter-block textarea:focus { box-shadow: 0 0 0 2px #b16bb1; }
+
+  /* ── Add chapter button ── */
+  .add-chapter-btn {
+    background: rgba(255,255,255,0.6); color: #7a3d7a; font-weight: 600;
+    border: 1px dashed #b16bb1; border-radius: 8px; padding: 7px 14px;
+    cursor: pointer; font-size: 13px; margin-top: 6px;
+    font-family: 'DM Sans', sans-serif; transition: background 0.2s; width: 100%;
+  }
+  .add-chapter-btn:hover { background: rgba(177,107,177,0.15); }
+
+  /* ── Save button ── */
+  .save-btn {
+    width: 100%; margin-top: 20px; padding: 11px; background: #b16bb1;
+    color: #fff; border: none; border-radius: 999px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 700;
+    transition: background 0.2s;
+  }
+  .save-btn:hover { background: #9a52a8; }
+  .save-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  .empty-message { margin-top: 40px; opacity: 0.6; text-align: center; font-style: italic; color: #9b5fa6; }
+  .page h2 { font-weight: 700; color: #7a3d7a; font-size: 22px; margin-bottom: 0; }
+
+  /* ── Genre checkboxes ── */
+  .genre-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #5a3a5a;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .genre-check:hover { background: rgba(177,107,177,0.12); }
+  .genre-check input[type="checkbox"] {
+    width: 15px; height: 15px;
+    accent-color: #b16bb1;
+    cursor: pointer; flex-shrink: 0;
+    margin: 0; padding: 0;
+  }
+
+  /* ══════════ RESPONSIVE ══════════ */
+  @media (max-width: 768px) {
+    .story-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+    .story-card img { height: 170px; }
+    .modal { padding: 24px 16px; }
+  }
+
+  @media (max-width: 480px) {
+    .story-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+    .story-card img { height: 150px; }
+    .story-info h4 { font-size: 12px; }
+    .story-info p  { font-size: 11px; }
+    .page { padding: 16px; }
+    .page h2 { font-size: 18px; }
+    .create-btn { width: 100%; }
+    .admin-actions { flex-direction: column; gap: 6px; }
+    .admin-actions button { width: 100%; }
+    .modal { padding: 20px 12px; }
+  }
+
+  @media (min-width: 1200px) {
+    .story-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+    .story-card img { height: 220px; }
+  }
+
+  /* ── Header search responsive fix ── */
+  .header { overflow: visible !important; }
+  .header-left { overflow: visible !important; }
+  .navbar { overflow: visible !important; }
+  .navbar a { flex-shrink: 0 !important; }
+  .search-box input.desktop-search { display: none !important; }
+  .search-icon-btn { display: flex !important; }
+
+  /* Extra small fix for 3-item navbar (Stories/Library/Create) */
+  @media (max-width: 480px) {
+    .header { padding: 8px 10px !important; gap: 4px !important; }
+    .header-left { gap: 6px !important; }
+    .storyshelf { font-size: 15px !important; }
+    .navbar { gap: 2px !important; }
+    .navbar a { font-size: 11px !important; padding: 3px 5px !important; }
+    .header-right { gap: 6px !important; }
+    .search-icon-btn { width: 28px !important; height: 28px !important; }
+    .logout-btn { width: 26px !important; height: 26px !important; font-size: 16px !important; }
+  }
+
+  @media (min-width: 481px) and (max-width: 767px) {
+    .header { padding: 8px 12px !important; }
+    .storyshelf { font-size: 17px !important; }
+    .navbar a { font-size: 12px !important; padding: 3px 7px !important; }
+  }
+
+  @media (min-width: 768px) {
+    .search-box input.desktop-search {
+      display: block !important;
+      width: 160px; padding: 7px 14px; font-size: 13px; font-family: inherit;
+      border-radius: 999px; border: 1.5px solid transparent; outline: none;
+      background: rgba(255,255,255,0.8); color: #2d2d2d;
+      box-shadow: 2px 2px 6px rgba(200,100,220,0.25);
+      transition: width 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .search-box input.desktop-search:focus {
+      width: 190px; border-color: #b16bb1;
+      box-shadow: 0 0 0 3px rgba(177,107,177,0.15); background: #fff;
+    }
+    .search-icon-btn { display: none !important; }
+    .search-drawer   { display: none !important; }
+  }
+
+  /* ══════════ BULK SELECT (added only) ══════════ */
+  .page-toprow {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .page-toprow-right { display: flex; align-items: center; gap: 8px; }
+
+  .select-mode-btn {
+    display: flex; align-items: center; gap: 5px;
+    padding: 9px 16px; border-radius: 999px; cursor: pointer;
+    background: rgba(177,107,177,0.1); color: #7a3d7a;
+    border: 1.5px solid #d4b8d4;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+    transition: all 0.2s;
+  }
+  .select-mode-btn:hover { background: rgba(177,107,177,0.2); border-color: #b16bb1; }
+  .select-mode-btn.active { background: #b16bb1; color: #fff; border-color: #b16bb1; }
+  .select-mode-btn .material-symbols-outlined { font-size: 16px; }
+
+  .bulk-toolbar {
+    display: none; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-top: 12px; padding: 11px 18px;
+    background: rgba(255,255,255,0.15); backdrop-filter: blur(8px); border: 1.5px solid rgba(177,107,177,0.35);
+    border-radius: 14px; box-shadow: 0 4px 20px rgba(80,20,120,0.25);
+  }
+  .bulk-toolbar.visible { display: flex; animation: bkIn 0.22s ease; }
+  @keyframes bkIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+
+  .bulk-count {
+    font-size: 13px; font-weight: 700; color: #7a3d7a; flex: 1;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .bulk-count .material-symbols-outlined { font-size: 17px; }
+
+  .bulk-select-all-btn {
+    display: flex; align-items: center; gap: 5px;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    background: rgba(177,107,177,0.12); color: #7a3d7a;
+    border: 1.5px solid #d4b8d4;
+    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .bulk-select-all-btn:hover { background: rgba(177,107,177,0.22); border-color: #b16bb1; }
+  .bulk-select-all-btn .material-symbols-outlined { font-size: 15px; }
+
+  .bulk-delete-btn {
+    display: flex; align-items: center; gap: 5px;
+    padding: 7px 16px; border-radius: 999px; cursor: pointer;
+    background: #e74c3c; color: #fff; border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700;
+    transition: all 0.2s; box-shadow: 0 3px 10px rgba(231,76,60,0.4);
+    white-space: nowrap;
+  }
+  .bulk-delete-btn:hover:not(:disabled) { background: #c0392b; transform: translateY(-1px); }
+  .bulk-delete-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .bulk-delete-btn .material-symbols-outlined { font-size: 15px; }
+
+  .bulk-cancel-btn {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(177,107,177,0.12); border: 1.5px solid #d4b8d4;
+    color: #7a3d7a; cursor: pointer; font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .bulk-cancel-btn:hover { background: rgba(177,107,177,0.25); border-color: #b16bb1; }
+
+  .card-check-wrap {
+    position: absolute; top: 8px; left: 8px; z-index: 6;
+    opacity: 0; pointer-events: none; transition: opacity 0.18s;
+  }
+  .select-mode .card-check-wrap { opacity: 1; pointer-events: auto; }
+  .card-check {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,0.9);
+    background: rgba(255,255,255,0.85); cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3); transition: all 0.18s;
+    appearance: none; -webkit-appearance: none;
+  }
+  .card-check:checked { background: #b16bb1; border-color: #b16bb1; }
+  .card-check:checked::after { content: '✓'; color: #fff; font-size: 13px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; line-height: 22px; }
+  .story-card.selected {
+    box-shadow: 0 0 0 3px #b16bb1, 0 6px 20px rgba(177,107,177,0.45) !important;
+    transform: translateY(-3px) scale(1.01) !important;
+  }
+  .select-mode .story-card { cursor: pointer; }
+  .select-mode .admin-actions { pointer-events: none; opacity: 0.4; }
+</style>
+</head>
+<body>
+<script>
+  (function() {
+    var key      = "isAdminLoggedIn";
+    var redirect = "../login.html";
+
+    function kick() {
+      // Clear everything and hard-navigate — no history entry left
+      sessionStorage.removeItem("__auth_ok__");
+      window.location.replace(redirect);
+    }
+
+    // 1. Immediate check
+    if (localStorage.getItem(key) !== "true") { kick(); return; }
+
+    // 2. Mark session so bfcache pages can verify
+    sessionStorage.setItem("__auth_ok__", "1");
+
+    // 3. Back-button / bfcache restore check
+    window.addEventListener("pageshow", function(evt) {
+      if (localStorage.getItem(key) !== "true") {
+        kick();
+      }
+    });
+
+    // 4. Storage event — fires in same tab when localStorage changes
+    window.addEventListener("storage", function(evt) {
+      if (evt.key === key && evt.newValue !== "true") {
+        kick();
+      }
+    });
+  })();
+</script>
+
+<div class="header">
+  <div class="header-left">
+    <h1 class="storyshelf">Story<span>Shelf</span></h1>
+    <nav class="navbar">
+      <a href="home.html">Stories</a>
+      <a href="library.html">Library</a>
+      <a class="active" href="create.html">Create</a>
+    </nav>
+  </div>
+  <div class="header-right">
+    <div class="search-box">
+      <!-- Mobile: icon only -->
+      <button class="search-icon-btn" onclick="toggleSearch()" title="Search">
+        <span class="material-symbols-outlined">search</span>
+      </button>
+      <!-- Mobile: dropdown drawer -->
+      <div class="search-drawer" id="searchDrawer">
+        <input type="text" id="searchInputMobile" placeholder="Search stories" oninput="onSearchInput(this.value)" autocomplete="off">
+      </div>
+      <!-- Desktop: inline input -->
+      <input type="text" id="searchInput" class="desktop-search" oninput="onSearchInput(this.value)" placeholder="Search stories">
+    </div>
+    <button class="logout-btn" onclick="logout()">
+      <span class="material-symbols-outlined">logout</span>
+    </button>
+  </div>
+</div>
+
+<div class="page">
+  <!-- Only change to page structure: wrap h2+button in toprow, add Select btn + bulk toolbar -->
+  <div class="page-toprow">
+    <h2>Stories</h2>
+    <div class="page-toprow-right">
+      <button class="select-mode-btn" id="selectModeBtn" onclick="toggleSelectMode()">
+        <span class="material-symbols-outlined">checklist</span>
+        Select
+      </button>
+      <button onclick="openModal()" class="create-btn">+ Create New Story</button>
+    </div>
+  </div>
+  <div class="bulk-toolbar" id="bulkToolbar">
+    <div class="bulk-count">
+      <span class="material-symbols-outlined">check_circle</span>
+      <span id="bulkCountLabel">None selected</span>
+    </div>
+    <button class="bulk-select-all-btn" onclick="toggleSelectAll()">
+      <span class="material-symbols-outlined" id="selectAllIcon">select_all</span>
+      <span id="selectAllLabel">Select All</span>
+    </button>
+    <button class="bulk-delete-btn" id="bulkDeleteBtn" onclick="deleteSelected()" disabled>
+      <span class="material-symbols-outlined">delete_sweep</span>
+      Delete Selected
+    </button>
+    <button class="bulk-cancel-btn" onclick="exitSelectMode()" title="Cancel">✕</button>
+  </div>
+
+  <div class="story-grid" id="storyGrid"></div>
+  <div id="emptyMessage" class="empty-message"></div>
+</div>
+
+<!-- Modal — unchanged from original -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h3 id="modalTitle">Create New Story</h3>
+
+    <label>Title</label>
+    <input type="text" id="title" placeholder="Story title" required>
+
+    <label>Genre <span style="font-weight:400;font-size:11px;color:#9b5fa6;">(select all that apply)</span></label>
+    <div id="genreCheckboxes" style="
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 6px 10px;
+        padding: 10px 12px;
+        background: rgba(255,255,255,0.75);
+        border-radius: 8px;
+        margin-top: 4px;
+    ">
+        <label class="genre-check"><input type="checkbox" value="Romance"> Romance</label>
+        <label class="genre-check"><input type="checkbox" value="Horror"> Horror</label>
+        <label class="genre-check"><input type="checkbox" value="Fantasy"> Fantasy</label>
+        <label class="genre-check"><input type="checkbox" value="Mystery"> Mystery</label>
+        <label class="genre-check"><input type="checkbox" value="Thriller"> Thriller</label>
+        <label class="genre-check"><input type="checkbox" value="Science Fiction"> Science Fiction</label>
+        <label class="genre-check"><input type="checkbox" value="Adventure"> Adventure</label>
+        <label class="genre-check"><input type="checkbox" value="Drama"> Drama</label>
+        <label class="genre-check"><input type="checkbox" value="Comedy"> Comedy</label>
+        <label class="genre-check"><input type="checkbox" value="Action"> Action</label>
+        <label class="genre-check"><input type="checkbox" value="Historical Fiction"> Historical Fiction</label>
+        <label class="genre-check"><input type="checkbox" value="Slice of Life"> Slice of Life</label>
+        <label class="genre-check"><input type="checkbox" value="Supernatural"> Supernatural</label>
+        <label class="genre-check"><input type="checkbox" value="BL"> BL</label>
+        <label class="genre-check"><input type="checkbox" value="GL"> GL</label>
+        <label class="genre-check"><input type="checkbox" value="Webtoon"> Webtoon</label>
+        <label class="genre-check"><input type="checkbox" value="Other"> Other</label>
+    </div>
+
+    <label>Status</label>
+    <select id="status">
+      <option value="Ongoing">Ongoing</option>
+      <option value="Completed">Completed</option>
+      <option value="Hiatus">Hiatus</option>
+    </select>
+
+    <label>Description</label>
+    <textarea id="description" placeholder="Write a short description..."></textarea>
+
+    <label>Chapters</label>
+    <div id="chaptersContainer"></div>
+    <button type="button" class="add-chapter-btn" onclick="addChapterField()">+ Add Chapter</button>
+
+    <label>Upload Cover Image</label>
+    <input type="file" id="image" accept="image/*">
+
+    <button class="save-btn" id="saveBtn" onclick="publishStory()">Publish Story</button>
+  </div>
+</div>
+
+<script>
+const overlay           = document.getElementById("overlay");
+const modalTitle        = document.getElementById("modalTitle");
+const saveBtn           = document.getElementById("saveBtn");
+const titleEl           = document.getElementById("title");
+// Genre checkbox helpers
+function getSelectedGenres() {
+    return Array.from(document.querySelectorAll('#genreCheckboxes input[type="checkbox"]:checked'))
+        .map(cb => cb.value).join(', ');
+}
+function setSelectedGenres(genreStr) {
+    // Uncheck all first
+    document.querySelectorAll('#genreCheckboxes input[type="checkbox"]')
+        .forEach(cb => cb.checked = false);
+    if (!genreStr) return;
+    // Check matching genres (handles comma-separated string)
+    const genres = genreStr.split(',').map(g => g.trim());
+    document.querySelectorAll('#genreCheckboxes input[type="checkbox"]')
+        .forEach(cb => { if (genres.includes(cb.value)) cb.checked = true; });
+}
+function clearSelectedGenres() {
+    document.querySelectorAll('#genreCheckboxes input[type="checkbox"]')
+        .forEach(cb => cb.checked = false);
+}
+const statusEl          = document.getElementById("status");
+const descriptionEl     = document.getElementById("description");
+const imageEl           = document.getElementById("image");
+const chaptersContainer = document.getElementById("chaptersContainer");
+const storyGrid         = document.getElementById("storyGrid");
+const emptyMessage      = document.getElementById("emptyMessage");
+const searchInput       = document.getElementById("searchInput");
+
+let stories      = [];
+let chapterCount = 0;
+let editingIndex = null;
+
+function showToast(msg, type="success") {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove("show"), 2800);
+}
+function showToast(msg, type="success") {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove("show"), 2800);
+}
+function logout() {
+    localStorage.removeItem("isAdminLoggedIn");
+    localStorage.removeItem("adminUser");
+    sessionStorage.clear();
+    window.location.replace("../login.html");
+  }
+
+// Close on backdrop click
+overlay.addEventListener("click", e => { if (e.target === overlay) closeModal(); });
+
+function openModal(isEdit = false, index = null) {
+  overlay.style.display = "flex";
+  editingIndex = isEdit ? index : null;
+  chaptersContainer.innerHTML = "";
+  chapterCount = 0;
+
+  if (isEdit && stories[index]) {
+    const story = stories[index];
+    modalTitle.textContent = "Edit Story";
+    saveBtn.textContent    = "Save Changes";
+    titleEl.value          = story.title       || "";
+    setSelectedGenres(story.genre || "");
+    statusEl.value         = story.status       || "Ongoing";
+    descriptionEl.value    = story.description  || "";
+    if (story.chapters?.length > 0) {
+      story.chapters.forEach(chap => {
+        addChapterField();
+        chaptersContainer.lastChild.querySelector("textarea").value = chap.content || chap;
+      });
+    } else {
+      addChapterField();
+    }
+  } else {
+    modalTitle.textContent = "Create New Story";
+    saveBtn.textContent    = "Publish Story";
+    titleEl.value = descriptionEl.value = "";
+    clearSelectedGenres();
+    statusEl.value = "Ongoing";
+    addChapterField();
+  }
+}
+
+function closeModal() {
+  overlay.style.display = "none";
+  chaptersContainer.innerHTML = "";
+  chapterCount = 0;
+  titleEl.value = descriptionEl.value = "";
+  clearSelectedGenres();
+  statusEl.value = "Ongoing";
+  imageEl.value  = "";
+  editingIndex   = null;
+}
+
+function addChapterField() {
+  chapterCount++;
+  const div = document.createElement("div");
+  div.className = "chapter-block";
+  div.innerHTML = `
+    <h4>Chapter ${chapterCount}</h4>
+    <textarea class="chapter-input" placeholder="Write chapter content here..."></textarea>
+  `;
+  chaptersContainer.appendChild(div);
+  // Scroll to new chapter
+  div.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function publishStory() {
+  if (!titleEl.value.trim()) { showToast("Title is required!", "error"); return;; return; }
+
+  const selectedGenres = getSelectedGenres();
+  if (!selectedGenres) { showToast("Please select at least one genre!", "error"); return;; return; }
+
+  saveBtn.disabled    = true;
+  saveBtn.textContent = "Saving...";
+
+  const formData = new FormData();
+  formData.append("title",       titleEl.value.trim());
+  formData.append("genre",       selectedGenres);
+  formData.append("status",      statusEl.value);
+  formData.append("description", descriptionEl.value.trim());
+
+  const chapters = Array.from(document.querySelectorAll(".chapter-input"))
+    .map(c => c.value.trim()).filter(c => c);
+  formData.append("chapters", JSON.stringify(chapters));
+
+  const file = imageEl.files[0];
+  if (file) {
+    formData.append("image", file);
+  } else if (editingIndex !== null) {
+    const story = stories[editingIndex];
+    if (story?.image) formData.append("existing_image", story.image);
+  }
+
+  if (editingIndex !== null) {
+    const storyId = stories[editingIndex]?.id;
+    if (!storyId) { alert("Cannot save: No story ID found"); resetSaveBtn(); return; }
+    formData.append("id", storyId);
+  }
+
+  fetch("../api/stories.php", { method: "POST", body: formData })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        alert(editingIndex !== null ? "Story updated!" : "Story published!");
+        closeModal();
+        loadStories();
+      } else {
+        alert("Error: " + (data.error || "Operation failed"));
+      }
+    })
+    .catch(err => { console.error(err); showToast("Network error", "error"); })
+    .finally(() => resetSaveBtn());
+}
+
+function resetSaveBtn() {
+  saveBtn.disabled    = false;
+  saveBtn.textContent = editingIndex !== null ? "Save Changes" : "Publish Story";
+}
+
+function loadStories() {
+  fetch("../api/stories.php")
+    .then(res => res.json())
+    .then(data => { stories = data || []; renderStories(); })
+    .catch(() => { emptyMessage.innerText = "Failed to load stories."; });
+}
+
+function statusBadge(status) {
+  const map = { "Ongoing": "status-ongoing", "Completed": "status-completed", "Hiatus": "status-hiatus" };
+  return `<span class="status-badge ${map[status] || 'status-ongoing'}">${status || 'Ongoing'}</span>`;
+}
+
+function renderStories() {
+  storyGrid.innerHTML = "";
+  const keyword  = searchInput.value.toLowerCase().trim();
+  const filtered = stories.filter(s =>
+    s.title?.toLowerCase().includes(keyword) ||
+    s.genre?.toLowerCase().includes(keyword) ||
+    s.status?.toLowerCase().includes(keyword)
+  );
+  if (filtered.length === 0) {
+    emptyMessage.innerText = keyword ? "No matching stories." : "No stories yet.";
+    return;
+  }
+  emptyMessage.innerText = "";
+
+  filtered.forEach(story => {
+    const globalIndex = stories.findIndex(s => s.id === story.id);
+    const imgSrc = story.image
+      ? `../${story.image.replace(/^(\.\/|\/+)/, '')}`
+      : '../assets/images/default-cover.jpg';
+    const isSelected = selectMode && selectedIds.has(story.id);
+
+    const card = document.createElement("div");
+    card.className = "story-card" + (isSelected ? " selected" : "");
+
+    // Checkbox (only visible in select mode via CSS)
+    const checkWrap = document.createElement("div");
+    checkWrap.className = "card-check-wrap";
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.className = "card-check"; cb.dataset.id = story.id;
+    cb.checked = isSelected;
+    cb.addEventListener("click", e => { e.stopPropagation(); toggleCard(story.id, card, cb); });
+    checkWrap.appendChild(cb);
+    card.appendChild(checkWrap);
+
+    // Original card content — unchanged
+    const body = document.createElement("div");
+    body.style.cssText = "display:contents;";
+    body.innerHTML = `
+      <img src="${imgSrc}" alt="${story.title || 'Cover'}">
+      <div class="story-info">
+        <h4>${story.title || 'Untitled'}</h4>
+        <p>${story.genre || '—'}</p>
+        ${statusBadge(story.status)}
+      </div>
+      <div class="admin-actions">
+        <button class="edit-btn"
+          onclick="event.stopPropagation(); if(!selectMode) editStory(${globalIndex})">✏ Edit</button>
+        <button class="delete-btn"
+          onclick="event.stopPropagation(); if(!selectMode) deleteStory(${story.id})">🗑 Delete</button>
+      </div>
+    `;
+    card.appendChild(body);
+
+    // Click card = toggle selection in select mode
+    card.addEventListener("click", () => { if (selectMode) toggleCard(story.id, card, cb); });
+
+    storyGrid.appendChild(card);
+  });
+}
+
+function editStory(index) {
+  if (index < 0 || index >= stories.length) { alert("Invalid story selection"); return; }
+  if (!stories[index]?.id) { alert("This story has no ID – cannot edit"); return; }
+  openModal(true, index);
+}
+
+function deleteStory(storyId) {
+  if (!confirm("Delete this story permanently?")) return;
+  const id = Number(storyId);
+  if (isNaN(id) || id <= 0) { alert("Invalid story ID"); return; }
+
+  fetch(`../api/stories.php?id=${id}`, { method: "DELETE" })
+    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    .then(data => {
+      if (data.success) { loadStories(); }
+      else { alert("Delete failed: " + (data.error || "Unknown error")); }
+    })
+    .catch(err => { console.error(err); alert("Failed to delete – check console (F12)"); });
+}
+
+window.addEventListener("load", loadStories);
+
+// ── Search: mobile icon ↔ desktop input ──────────────
+function getSearchVal() {
+  const dsk = document.getElementById("searchInput");
+  const mob = document.getElementById("searchInputMobile");
+  return (dsk && dsk.offsetParent !== null ? dsk : mob)?.value.toLowerCase() || "";
+}
+function toggleSearch() {
+  const drawer = document.getElementById("searchDrawer");
+  if (!drawer) return;
+  drawer.classList.toggle("open");
+  if (drawer.classList.contains("open")) {
+    setTimeout(() => document.getElementById("searchInputMobile")?.focus(), 50);
+  }
+}
+function onSearchInput(val) {
+  const mob = document.getElementById("searchInputMobile");
+  const dsk = document.getElementById("searchInput");
+  if (mob && mob.value !== val) mob.value = val;
+  if (dsk && dsk.value !== val) dsk.value = val;
+  if (typeof renderStories === "function") renderStories();
+  if (typeof renderLibrary === "function") renderLibrary();
+}
+document.addEventListener("click", e => {
+  const drawer = document.getElementById("searchDrawer");
+  const box    = document.querySelector(".search-box");
+  if (drawer && box && !box.contains(e.target)) drawer.classList.remove("open");
+});
+
+// ══════════════════════════════════════════
+//  BULK SELECT (added only — nothing above changed)
+// ══════════════════════════════════════════
+let selectMode  = false;
+let selectedIds = new Set();
+
+function toggleSelectMode() {
+  if (selectMode) { exitSelectMode(); return; }
+  selectMode = true;
+  selectedIds.clear();
+  document.getElementById("selectModeBtn").classList.add("active");
+  document.getElementById("bulkToolbar").classList.add("visible");
+  storyGrid.classList.add("select-mode");
+  updateBulkUI();
+}
+
+function exitSelectMode() {
+  selectMode = false;
+  selectedIds.clear();
+  document.getElementById("selectModeBtn").classList.remove("active");
+  document.getElementById("bulkToolbar").classList.remove("visible");
+  storyGrid.classList.remove("select-mode");
+  renderStories();
+}
+
+function toggleCard(id, card, cb) {
+  if (selectedIds.has(id)) {
+    selectedIds.delete(id);
+    card.classList.remove("selected");
+    if (cb) cb.checked = false;
+  } else {
+    selectedIds.add(id);
+    card.classList.add("selected");
+    if (cb) cb.checked = true;
+  }
+  updateBulkUI();
+}
+
+function toggleSelectAll() {
+  const allIds      = stories.map(s => s.id);
+  const allSelected = allIds.length > 0 && allIds.every(id => selectedIds.has(id));
+  if (allSelected) {
+    selectedIds.clear();
+    document.querySelectorAll(".card-check").forEach(cb => {
+      cb.checked = false;
+      cb.closest(".story-card")?.classList.remove("selected");
+    });
+  } else {
+    allIds.forEach(id => selectedIds.add(id));
+    document.querySelectorAll(".card-check").forEach(cb => {
+      cb.checked = true;
+      cb.closest(".story-card")?.classList.add("selected");
+    });
+  }
+  updateBulkUI();
+}
+
+function updateBulkUI() {
+  const count   = selectedIds.size;
+  const total   = stories.length;
+  const allSel  = total > 0 && count === total;
+  const lbl     = document.getElementById("bulkCountLabel");
+  const dBtn    = document.getElementById("bulkDeleteBtn");
+  const slbl    = document.getElementById("selectAllLabel");
+  const sico    = document.getElementById("selectAllIcon");
+  if (lbl)  lbl.textContent  = count === 0 ? "None selected" : count === 1 ? "1 selected" : `${count} selected`;
+  if (dBtn) dBtn.disabled    = count === 0;
+  if (slbl) slbl.textContent = allSel ? "Deselect All" : "Select All";
+  if (sico) sico.textContent = allSel ? "deselect" : "select_all";
+}
+
+async function deleteSelected() {
+  const ids = [...selectedIds];
+  if (!ids.length) return;
+  if (!confirm(`Delete ${ids.length} stor${ids.length === 1 ? 'y' : 'ies'} permanently? This cannot be undone.`)) return;
+
+  const btn = document.getElementById("bulkDeleteBtn");
+  if (btn) { btn.disabled = true; btn.innerHTML = `<span class="material-symbols-outlined">hourglass_top</span> Deleting…`; }
+
+  let ok = 0, fail = 0;
+  for (const id of ids) {
+    try {
+      const r = await fetch(`../api/stories.php?id=${id}`, { method: "DELETE" });
+      const d = await r.json();
+      if (d.success) ok++; else fail++;
+    } catch { fail++; }
+  }
+
+  showToast(
+    fail === 0 ? `✓ Deleted ${ok} stor${ok === 1 ? 'y' : 'ies'}!` : `Deleted ${ok}, failed ${fail}`,
+    fail === 0 ? "success" : "error"
+  );
+  exitSelectMode();
+  loadStories();
+}
+</script>
+<div id="toast" class="toast"></div>
+</body>
+</html>

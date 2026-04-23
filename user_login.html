@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Login</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'DM Sans', sans-serif;
+      background: linear-gradient(135deg, #f2d3f6 0%, #e8c6f0 40%, #d4b0e8 100%);
+      padding: 20px;
+    }
+
+    /* ── Floating book decorations ── */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+    body::before {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, #b16bb1, transparent);
+      top: -100px; left: -100px;
+    }
+    body::after {
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, #df40aa, transparent);
+      bottom: -80px; right: -80px;
+    }
+
+    /* ── Card ── */
+    .login-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 44px 40px 36px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow:
+        0 8px 40px rgba(155, 95, 166, 0.2),
+        0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid rgba(255,255,255,0.8);
+      animation: cardIn 0.4s ease;
+    }
+    @keyframes cardIn {
+      from { transform: translateY(24px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    /* ── Branding ── */
+    .brand {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .brand-logo {
+      font-size: 32px;
+      font-weight: 700;
+      color: #9b5fa6;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .brand-logo span { color: #df40aa; }
+    .brand-sub {
+      font-size: 13px;
+      color: #999;
+      font-weight: 400;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #dba7db, transparent);
+      margin-bottom: 28px;
+    }
+
+    /* ── Form title ── */
+    .form-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #3d1a3d;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+
+    /* ── Field group ── */
+    .field-group {
+      margin-bottom: 16px;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #7a3d7a;
+      margin-bottom: 6px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    /* ── Input wrapper ── */
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 12px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: #2d2d2d;
+      background: #f9f4fb;
+      border: 1.5px solid #e2cfdd;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .input-wrap input:focus {
+      border-color: #b16bb1;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(177, 107, 177, 0.15);
+    }
+    .input-wrap input.has-icon {
+      padding-right: 44px;
+    }
+
+    /* ── Eye toggle button ── */
+    .eye-toggle {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #b16bb1;
+      display: flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .eye-toggle:hover {
+      color: #7a3d7a;
+      background: rgba(177, 107, 177, 0.1);
+    }
+    .eye-toggle .material-symbols-outlined {
+      font-size: 20px;
+      user-select: none;
+    }
+
+    /* ── Input valid/invalid indicators ── */
+    .input-wrap input:not(:placeholder-shown):valid {
+      border-color: #45a872;
+    }
+
+    /* ── Login button ── */
+    .login-btn {
+      width: 100%;
+      padding: 13px;
+      margin-top: 8px;
+      background: linear-gradient(135deg, #b16bb1 0%, #9b5fa6 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 14px rgba(177, 107, 177, 0.4);
+      letter-spacing: 0.3px;
+    }
+    .login-btn:hover {
+      background: linear-gradient(135deg, #9a52a8 0%, #7a3d7a 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(177, 107, 177, 0.5);
+    }
+    .login-btn:active { transform: translateY(0); }
+    .login-btn:disabled {
+      background: #ccc;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ── Error message ── */
+    .error-msg {
+      min-height: 20px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #e74c3c;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    /* ── Footer link ── */
+    .footer-link {
+      text-align: center;
+      font-size: 13px;
+      color: #888;
+      margin-top: 20px;
+    }
+    .footer-link a {
+      color: #b16bb1;
+      font-weight: 600;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-link a:hover { color: #7a3d7a; text-decoration: underline; }
+
+    /* ── Loading spinner on button ── */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .login-card { padding: 32px 24px 28px; border-radius: 18px; }
+      .brand-logo { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-card">
+    <!-- Branding -->
+    <div class="brand">
+      <span class="brand-logo">Story<span>Shelf</span></span>
+      <span class="brand-sub">Your personal reading space</span>
+    </div>
+    <div class="divider"></div>
+
+    <h2 class="form-title">Welcome back 👋</h2>
+
+    <!-- Email -->
+    <div class="field-group">
+      <label class="field-label" for="email">Email</label>
+      <div class="input-wrap">
+        <input
+          type="email"
+          id="email"
+          placeholder="liza@gmailcom.com"
+          autocomplete="email"
+          required
+        >
+      </div>
+    </div>
+
+    <!-- Password -->
+    <div class="field-group">
+      <label class="field-label" for="password">Password</label>
+      <div class="input-wrap">
+        <input
+          type="password"
+          id="password"
+          class="has-icon"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+          required
+        >
+        <button class="eye-toggle" type="button" id="eyeBtn" title="Show / hide password" onclick="togglePassword()">
+          <span class="material-symbols-outlined" id="eyeIcon">visibility</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Login button -->
+    <button class="login-btn" id="loginBtn" onclick="loginUser()">Login</button>
+
+    <!-- Error -->
+    <div class="error-msg" id="error"></div>
+
+    <!-- Register link -->
+    <p class="footer-link">Don't have an account? <a href="user_register.html">Register</a></p>
+  </div>
+
+  <script>
+    // Redirect if already logged in
+    if (localStorage.getItem("isUserLoggedIn") === "true") {
+      window.location.replace("user_pages/home.html");
+    }
+
+    // ── Show / hide password ─────────────────────────────────
+    function togglePassword() {
+      const input   = document.getElementById("password");
+      const icon    = document.getElementById("eyeIcon");
+      const isShown = input.type === "text";
+      input.type    = isShown ? "password" : "text";
+      icon.textContent = isShown ? "visibility" : "visibility_off";
+    }
+
+    // ── Login ────────────────────────────────────────────────
+    async function loginUser() {
+      const email    = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const error    = document.getElementById("error");
+      const btn      = document.getElementById("loginBtn");
+
+      error.textContent = "";
+
+      if (!email || !password) {
+        error.textContent = "Please fill in all fields.";
+        return;
+      }
+
+      // Loading state
+      btn.disabled   = true;
+      btn.innerHTML  = '<span class="spinner"></span> Logging in…';
+
+      try {
+        const res  = await fetch("http://localhost:5000/api/users/login", {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.user) {
+          localStorage.setItem("isUserLoggedIn", "true");
+          localStorage.setItem("currentUser", JSON.stringify(data.user));
+          window.location.replace("user_pages/home.html");
+        } else {
+          error.textContent = data.message || "Invalid email or password.";
+          btn.disabled  = false;
+          btn.innerHTML = "Login";
+        }
+      } catch (err) {
+        error.textContent = "Network error. Please try again.";
+        btn.disabled  = false;
+        btn.innerHTML = "Login";
+        console.error(err);
+      }
+    }
+
+    // Allow Enter key to submit
+    document.addEventListener("keydown", e => {
+      if (e.key === "Enter") loginUser();
+    });
+  </script>
+</body>
+</html>

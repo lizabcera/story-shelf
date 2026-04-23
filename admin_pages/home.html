@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Stories</title>
+<link rel="stylesheet" href="../assets/css/global.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+<style>
+  /* Header search responsive fix */
+  .header { overflow: visible !important; }
+  .header-left { overflow: visible !important; }
+  .navbar { overflow: visible !important; }
+  .navbar a { flex-shrink: 0 !important; }
+  .search-box input.desktop-search { display: none !important; }
+  .search-icon-btn { display: flex !important; }
+  /* Extra small fix for 3-item navbar */
+  @media (max-width: 480px) {
+    .header { padding: 8px 10px !important; gap: 4px !important; }
+    .header-left { gap: 6px !important; }
+    .storyshelf { font-size: 15px !important; }
+    .navbar { gap: 2px !important; }
+    .navbar a { font-size: 11px !important; padding: 3px 5px !important; }
+    .header-right { gap: 6px !important; }
+    .search-icon-btn { width: 28px !important; height: 28px !important; }
+    .logout-btn { width: 26px !important; height: 26px !important; font-size: 16px !important; }
+  }
+  @media (min-width: 481px) and (max-width: 767px) {
+    .header { padding: 8px 12px !important; }
+    .storyshelf { font-size: 17px !important; }
+    .navbar a { font-size: 12px !important; padding: 3px 7px !important; }
+  }
+  @media (min-width: 768px) {
+    .search-box input.desktop-search {
+      display: block !important;
+      width: 160px; padding: 7px 14px; font-size: 13px; font-family: inherit;
+      border-radius: 999px; border: 1.5px solid transparent; outline: none;
+      background: rgba(255,255,255,0.8); color: #2d2d2d;
+      box-shadow: 2px 2px 6px rgba(200,100,220,0.25);
+      transition: width 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .search-box input.desktop-search:focus {
+      width: 190px; border-color: #b16bb1;
+      box-shadow: 0 0 0 3px rgba(177,107,177,0.15); background: #fff;
+    }
+    .search-icon-btn { display: none !important; }
+    .search-drawer   { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<script>
+  (function() {
+    var key      = "isAdminLoggedIn";
+    var redirect = "../login.html";
+
+    function kick() {
+      // Clear everything and hard-navigate — no history entry left
+      sessionStorage.removeItem("__auth_ok__");
+      window.location.replace(redirect);
+    }
+
+    // 1. Immediate check
+    if (localStorage.getItem(key) !== "true") { kick(); return; }
+
+    // 2. Mark session so bfcache pages can verify
+    sessionStorage.setItem("__auth_ok__", "1");
+
+    // 3. Back-button / bfcache restore check
+    window.addEventListener("pageshow", function(evt) {
+      if (localStorage.getItem(key) !== "true") {
+        kick();
+      }
+    });
+
+    // 4. Storage event — fires in same tab when localStorage changes
+    window.addEventListener("storage", function(evt) {
+      if (evt.key === key && evt.newValue !== "true") {
+        kick();
+      }
+    });
+  })();
+</script>
+
+<div class="header">
+  <div class="header-left">
+    <h1 class="storyshelf">Story<span>Shelf</span></h1>
+    <nav class="navbar">
+      <a class="active" href="home.html">Stories</a>
+      <a href="library.html">Library</a>
+      <a href="create.html">Create</a>
+    </nav>
+  </div>
+  <div class="header-right">
+    <div class="search-box">
+      <!-- Mobile: icon only -->
+      <button class="search-icon-btn" onclick="toggleSearch()" title="Search">
+        <span class="material-symbols-outlined">search</span>
+      </button>
+      <!-- Mobile: dropdown drawer -->
+      <div class="search-drawer" id="searchDrawer">
+        <input type="text" id="searchInputMobile" placeholder="Search stories" oninput="onSearchInput(this.value)" autocomplete="off">
+      </div>
+      <!-- Desktop: inline input -->
+      <input type="text" id="searchInput" class="desktop-search" oninput="onSearchInput(this.value)" placeholder="Search stories">
+    </div>
+    <button class="logout-btn" onclick="logout()">
+      <span class="material-symbols-outlined">logout</span>
+    </button>
+  </div>
+</div>
+
+<div class="page">
+  <h2>Recently Updated</h2>
+  <div class="story-grid" id="storyGrid"></div>
+  <div id="emptyMessage" class="empty-message"></div>
+</div>
+
+<script>
+function showToast(msg, type="success") {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove("show"), 2800);
+}
+function logout() {
+    localStorage.removeItem("isAdminLoggedIn");
+    localStorage.removeItem("adminUser");
+    sessionStorage.clear();
+    window.location.replace("../login.html");
+  }
+
+function statusClass(s) {
+  return s === "Completed" ? "status-completed" : s === "Hiatus" ? "status-hiatus" : "status-ongoing";
+}
+
+const searchInput  = document.getElementById("searchInput");
+const storyGrid    = document.getElementById("storyGrid");
+const emptyMessage = document.getElementById("emptyMessage");
+let storedStories  = [];
+
+function loadStories() {
+  fetch("../api/stories.php")
+    .then(r => r.json())
+    .then(data => { storedStories = data; renderStories(); })
+    .catch(() => { emptyMessage.innerText = "Failed to load stories."; });
+}
+
+function renderStories() {
+  storyGrid.innerHTML = "";
+  const kw = getSearchVal();
+  const filtered = storedStories.filter(s => s.title?.toLowerCase().includes(kw) || s.genre?.toLowerCase().includes(kw) || s.status?.toLowerCase().includes(kw));
+  if (!filtered.length) { emptyMessage.innerText = kw ? "No matching stories." : "No stories yet."; return; }
+  emptyMessage.innerText = "";
+  filtered.forEach(story => {
+    const gi = storedStories.findIndex(s => s.id === story.id);
+    const card = document.createElement("div"); card.className = "story-card";
+    card.innerHTML = `<img src="../${story.image}" alt="${story.title || 'Cover'}"><div class="story-info"><h4>${story.title || 'Untitled'}</h4><p>${story.genre || '—'}</p><span class="status-badge ${statusClass(story.status)}">${story.status || 'Ongoing'}</span></div>`;
+    card.onclick = () => openStoryPopup(gi);
+    storyGrid.appendChild(card);
+  });
+}
+
+function openStoryPopup(index) {
+  const story = storedStories[index];
+  const overlay = document.createElement("div"); overlay.className = "story-popup-overlay";
+  overlay.addEventListener("click", e => { if (e.target === overlay) document.body.removeChild(overlay); });
+  overlay.innerHTML = `
+    <div class="story-popup">
+      <button class="close-popup" onclick="document.body.removeChild(this.closest('.story-popup-overlay'))">✕</button>
+      <img src="../${story.image}" class="cover-popup" alt="${story.title}">
+      <h2>${story.title || 'Untitled'}</h2>
+      <p class="popup-meta">${story.genre || '—'}</p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0;">
+        <span class="status-badge ${statusClass(story.status)}">${story.status || 'Ongoing'}</span>
+        <span style="display:inline-flex;align-items:center;gap:3px;background:rgba(155,95,166,0.1);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600;color:#7a3d7a;">
+          <span style="font-family:'Material Symbols Outlined';font-size:13px;">menu_book</span>
+          ${story.chapters?.length || 0} ${(story.chapters?.length === 1) ? 'Part' : 'Parts'}
+        </span>
+      </div>
+      <p class="popup-desc">${story.description || 'No description available.'}</p>
+      <div class="popup-buttons">
+        <button onclick="addToLibrary(${index})">+ Library</button>
+        <button class="btn-read" onclick="openReader(${index})">▶ Read</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+function addToLibrary(index) {
+  const story = storedStories[index];
+  const ids   = JSON.parse(localStorage.getItem("adminLibrary")) || [];
+  if (!ids.includes(story.id)) { ids.push(story.id); localStorage.setItem("adminLibrary", JSON.stringify(ids)); showToast("✓ Added to library!", "success"); }
+  else showToast("Already in library", "error");
+}
+
+function openReader(index) {
+  const story = storedStories[index];
+  document.querySelector(".story-popup-overlay")?.remove();
+  if (!story.chapters?.length) { showToast("No chapters available yet.", "error"); return; }
+  buildReader(story);
+}
+
+function buildReader(story) {
+  // ── Load saved preferences ──────────────────────────
+  const prefs = JSON.parse(localStorage.getItem("readerPrefs") || "{}");
+  let theme    = prefs.theme    || "light";
+  let fontSize = prefs.fontSize || 16;
+  let fontFam  = prefs.fontFam  || "serif";
+  let lineH    = prefs.lineH    || 1.9;
+
+  const themes = {
+    light:  { bg: "#f9f5f0",  text: "#2d2424", sidebar: "#ede4dc", tab: "#c9b8ac", tabActive: "#7a3d7a", header: "#f0e8e0" },
+    sepia:  { bg: "#f4ead0",  text: "#3b2f1e", sidebar: "#e8d9b5", tab: "#c9a96e", tabActive: "#7a4a10", header: "#eadbb5" },
+    dark:   { bg: "#1a1a2e",  text: "#e0d7f0", sidebar: "#16213e", tab: "#2a2a4a", tabActive: "#9b5fa6", header: "#0f3460" },
+    purple: { bg: "#2d1a3d",  text: "#f0e6ff", sidebar: "#3d2050", tab: "#4a2860", tabActive: "#b16bb1", header: "#3d1a5a" },
+    green:  { bg: "#1a2d1a",  text: "#e0f0e0", sidebar: "#1e3a1e", tab: "#2a4a2a", tabActive: "#45a872", header: "#1a3d1a" },
+    pink:   { bg: "#fff0f5",  text: "#3d1a2d", sidebar: "#fcd8e8", tab: "#f4b8d0", tabActive: "#d63a7a", header: "#fce4ef" },
+    mpurple:{ bg: "#f3eaff",  text: "#2a1a3d", sidebar: "#e2d0f8", tab: "#c9b0ee", tabActive: "#7c3aed", header: "#ead8fa" },
+    ocean:  { bg: "#e8f4f8",  text: "#0d2b3d", sidebar: "#c8e4f0", tab: "#8ec8e0", tabActive: "#0e7490", header: "#d0eaf5" },
+    khaki:  { bg: "#f5f0e0",  text: "#2d2810", sidebar: "#e8e0c0", tab: "#d4c890", tabActive: "#8a7a30", header: "#eee8c8" },
+  };
+
+  const fonts = {
+    serif:     "'Georgia', serif",
+    sans:      "'DM Sans', sans-serif",
+    mono:      "'Courier New', monospace",
+    openDyslexic: "'Arial', sans-serif",
+  };
+
+  function savePrefs() {
+    localStorage.setItem("readerPrefs", JSON.stringify({ theme, fontSize, fontFam, lineH }));
+  }
+
+  function applyTheme(t) {
+    theme = t;
+    const c = themes[t];
+    overlay.style.background        = c.bg;
+    overlay.style.color             = c.text;
+    body.style.color                 = c.text;
+    body.style.background            = "transparent";
+    sidebar.style.background         = c.sidebar;
+    sidebar.style.borderColor        = c.tab;
+    header.style.background          = c.header;
+    header.style.borderBottomColor   = c.tab;
+    tabs.forEach(tb => {
+      tb.style.background = c.tab;
+      tb.style.color      = c.text;
+    });
+    if (activeTab >= 0 && tabs[activeTab]) {
+      tabs[activeTab].style.background = c.tabActive;
+      tabs[activeTab].style.color      = "#fff";
+    }
+    themeButtons.forEach(b => b.classList.toggle("active", b.dataset.theme === t));
+    bar.style.background = `linear-gradient(90deg, ${c.tabActive}, #df40aa)`;
+    savePrefs();
+  }
+
+  function applyFont() {
+    body.style.fontFamily = fonts[fontFam];
+    body.style.fontSize   = fontSize + "px";
+    body.style.lineHeight = lineH;
+    fontBtns.forEach(b => b.classList.toggle("active", b.dataset.font === fontFam));
+    savePrefs();
+  }
+
+  // ── Build DOM ────────────────────────────────────────
+  const overlay = document.createElement("div");
+  overlay.style.cssText = `position:fixed;inset:0;z-index:300;overflow-y:auto;scroll-behavior:smooth;transition:background 0.3s;min-height:100vh;`;
+
+  // Progress bar
+  const bar = document.createElement("div");
+  bar.style.cssText = `position:fixed;top:0;left:0;height:3px;width:0%;z-index:310;transition:width 0.1s;`;
+
+  // ── Top header bar ───────────────────────────────────
+  const header = document.createElement("div");
+  header.style.cssText = `position:fixed;top:0;left:0;right:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:305;border-bottom:1px solid rgba(0,0,0,0.08);backdrop-filter:blur(8px);transition:background 0.3s;`;
+
+  const closeBtn = document.createElement("button");
+  closeBtn.innerHTML = `<span style="font-family:'Material Symbols Outlined';font-size:20px;">arrow_back</span>`;
+  closeBtn.style.cssText = `background:none;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;opacity:0.7;padding:6px 8px;border-radius:8px;transition:opacity 0.2s;`;
+  closeBtn.onmouseenter = () => closeBtn.style.opacity = "1";
+  closeBtn.onmouseleave = () => closeBtn.style.opacity = "0.7";
+  closeBtn.onclick = () => document.body.removeChild(overlay);
+
+  const titleEl = document.createElement("span");
+  titleEl.textContent = story.title;
+  titleEl.style.cssText = `font-size:14px;font-weight:700;opacity:0.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;`;
+
+  const headerRight = document.createElement("div");
+  headerRight.style.cssText = `display:flex;align-items:center;gap:8px;`;
+
+  // Settings button
+  const settingsBtn = document.createElement("button");
+  settingsBtn.innerHTML = `<span style="font-family:'Material Symbols Outlined';font-size:20px;">tune</span>`;
+  settingsBtn.style.cssText = `background:none;border:none;cursor:pointer;display:flex;align-items:center;opacity:0.7;padding:6px;border-radius:8px;transition:all 0.2s;`;
+  settingsBtn.title = "Reader settings";
+
+  // Chapter toggle
+  const chapBtn = document.createElement("button");
+  chapBtn.innerHTML = `<span style="font-family:'Material Symbols Outlined';font-size:20px;">menu_book</span>`;
+  chapBtn.style.cssText = `background:none;border:none;cursor:pointer;display:flex;align-items:center;opacity:0.7;padding:6px;border-radius:8px;transition:all 0.2s;`;
+  chapBtn.title = "Chapters";
+
+  headerRight.append(settingsBtn, chapBtn);
+  header.append(closeBtn, titleEl, headerRight);
+
+  // ── Settings panel ───────────────────────────────────
+  const settingsPanel = document.createElement("div");
+  settingsPanel.style.cssText = `position:fixed;top:46px;right:0;width:280px;background:inherit;border-left:1px solid rgba(0,0,0,0.1);padding:16px;z-index:304;display:none;overflow-y:auto;max-height:calc(100vh - 46px);backdrop-filter:blur(12px);transition:background 0.3s;box-shadow:-4px 0 20px rgba(0,0,0,0.1);`;
+
+  settingsPanel.innerHTML = `
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;opacity:0.5;margin-bottom:10px;">Theme</div>
+    <div id="themeRow" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+      ${Object.entries({light:" ☀️",sepia:"📜",dark:"🌙",purple:"💜",green:"🌿",pink:"🌸",mpurple:"🪻",ocean:"🌊",khaki:"🌾"}).map(([k,e])=>`
+        <button data-theme="${k}" style="flex:1;min-width:40px;padding:7px 2px;border:2px solid transparent;border-radius:10px;cursor:pointer;font-size:16px;transition:all 0.2s;">${e}<br><span style="font-size:8px;font-weight:600;text-transform:capitalize;">${k==="mpurple"?"purple":k}</span></button>
+      `).join("")}
+    </div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;opacity:0.5;margin-bottom:10px;">Font Style</div>
+    <div id="fontRow" style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;">
+      ${[["serif","Serif (Georgia)"],["sans","Sans-serif"],["mono","Monospace"]].map(([k,l])=>`
+        <button data-font="${k}" style="padding:9px 12px;border:2px solid transparent;border-radius:10px;cursor:pointer;font-size:13px;text-align:left;transition:all 0.2s;font-family:${k==="serif"?"Georgia,serif":k==="mono"?"Courier New,monospace":"inherit"};">${l}</button>
+      `).join("")}
+    </div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;opacity:0.5;margin-bottom:10px;">Font Size</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <button id="fzDown" style="width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,0.15);background:none;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;">−</button>
+      <span id="fzLabel" style="flex:1;text-align:center;font-size:15px;font-weight:700;">${fontSize}px</span>
+      <button id="fzUp" style="width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,0.15);background:none;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;">+</button>
+    </div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;opacity:0.5;margin-bottom:10px;">Line Spacing</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+      <button id="lhDown" style="width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,0.15);background:none;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">−</button>
+      <span id="lhLabel" style="flex:1;text-align:center;font-size:15px;font-weight:700;">${lineH.toFixed(1)}</span>
+      <button id="lhUp" style="width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,0.15);background:none;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">+</button>
+    </div>
+  `;
+
+  // ── Chapters sidebar ─────────────────────────────────
+  const sidebar = document.createElement("div");
+  sidebar.style.cssText = `position:fixed;top:46px;right:0;width:220px;height:calc(100vh - 46px);padding:14px 10px;overflow-y:auto;z-index:303;display:none;flex-direction:column;gap:5px;transition:background 0.3s;border-left:1px solid;`;
+
+  const chapTitle = document.createElement("div");
+  chapTitle.textContent = "Chapters";
+  chapTitle.style.cssText = `font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;opacity:0.5;margin-bottom:10px;padding:0 4px;`;
+  sidebar.appendChild(chapTitle);
+
+  // ── Reader body ──────────────────────────────────────
+  const body = document.createElement("div");
+  body.style.cssText = `padding:66px 20px 80px;max-width:680px;margin:0 auto;transition:color 0.3s,font-family 0.2s,font-size 0.2s,line-height 0.2s;min-height:100vh;width:100%;`;
+
+  const sections = [], tabs = [];
+  let activeTab = 0;
+  let themeButtons = [], fontBtns = [];
+
+  story.chapters.forEach((ch, i) => {
+    const text  = typeof ch === "object" ? ch.content : ch;
+    const title = typeof ch === "object" && ch.title ? ch.title : `Chapter ${i + 1}`;
+    const sec   = document.createElement("div");
+    sec.style.cssText = `margin-bottom:60px;padding-bottom:40px;border-bottom:1px dashed rgba(128,128,128,0.2);background:transparent;`;
+    sec.innerHTML = `
+      <h3 style="font-size:1.1em;font-weight:700;margin-bottom:20px;padding:10px 14px;border-left:4px solid #b16bb1;border-radius:6px;background:rgba(177,107,177,0.08);">${title}</h3>
+      <div style="white-space:pre-wrap;">${text || "No content yet."}</div>`;
+    body.appendChild(sec);
+    sections.push(sec);
+
+    const tab = document.createElement("button");
+    tab.textContent = title;
+    tab.style.cssText = `display:block;width:100%;padding:9px 12px;border:none;border-radius:9px;cursor:pointer;font-size:12px;font-family:inherit;text-align:left;transition:all 0.2s;font-weight:500;margin-bottom:3px;`;
+    tab.onclick = () => {
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (window.innerWidth < 768) sidebar.style.display = "none";
+    };
+    sidebar.appendChild(tab);
+    tabs.push(tab);
+  });
+
+  overlay.append(bar, header, settingsPanel, sidebar, body);
+  document.body.appendChild(overlay);
+
+  // ── Wire up settings ─────────────────────────────────
+  themeButtons = settingsPanel.querySelectorAll("[data-theme]");
+  fontBtns     = settingsPanel.querySelectorAll("[data-font]");
+
+  themeButtons.forEach(b => {
+    b.onclick = () => applyTheme(b.dataset.theme);
+  });
+  fontBtns.forEach(b => {
+    b.onclick = () => { fontFam = b.dataset.font; applyFont(); };
+  });
+
+  settingsPanel.querySelector("#fzDown").onclick = () => { if (fontSize > 12) { fontSize -= 1; settingsPanel.querySelector("#fzLabel").textContent = fontSize + "px"; applyFont(); } };
+  settingsPanel.querySelector("#fzUp").onclick   = () => { if (fontSize < 26) { fontSize += 1; settingsPanel.querySelector("#fzLabel").textContent = fontSize + "px"; applyFont(); } };
+  settingsPanel.querySelector("#lhDown").onclick = () => { if (lineH > 1.3) { lineH = Math.round((lineH - 0.1) * 10) / 10; settingsPanel.querySelector("#lhLabel").textContent = lineH.toFixed(1); applyFont(); } };
+  settingsPanel.querySelector("#lhUp").onclick   = () => { if (lineH < 3.0) { lineH = Math.round((lineH + 0.1) * 10) / 10; settingsPanel.querySelector("#lhLabel").textContent = lineH.toFixed(1); applyFont(); } };
+
+  settingsBtn.onclick = () => {
+    const open = settingsPanel.style.display === "flex";
+    settingsPanel.style.display = open ? "none" : "flex";
+    settingsPanel.style.flexDirection = "column";
+    sidebar.style.display = "none";
+    settingsBtn.style.opacity = open ? "0.7" : "1";
+  };
+
+  chapBtn.onclick = () => {
+    const open = sidebar.style.display === "flex";
+    sidebar.style.display = open ? "none" : "flex";
+    settingsPanel.style.display = "none";
+    chapBtn.style.opacity = open ? "0.7" : "1";
+  };
+
+  // On desktop auto-open sidebar
+  if (window.innerWidth >= 768) {
+    sidebar.style.display = "flex";
+    body.style.paddingRight = "240px";
+    chapBtn.style.opacity = "1";
+  }
+
+  // Apply saved prefs
+  applyTheme(theme);
+  applyFont();
+
+  // ── Scroll tracking ──────────────────────────────────
+  overlay.addEventListener("scroll", () => {
+    const st = overlay.scrollTop, sh = overlay.scrollHeight - overlay.clientHeight;
+    if (sh > 0) bar.style.width = `${(st / sh) * 100}%`;
+    let ai = 0;
+    sections.forEach((s, i) => { if (s.getBoundingClientRect().top <= 80) ai = i; });
+    if (ai !== activeTab) {
+      if (tabs[activeTab]) {
+        tabs[activeTab].style.background = themes[theme].tab;
+        tabs[activeTab].style.color      = themes[theme].text;
+        tabs[activeTab].style.fontWeight = "500";
+        tabs[activeTab].style.transform  = "";
+      }
+      activeTab = ai;
+      if (tabs[activeTab]) {
+        tabs[activeTab].style.background = themes[theme].tabActive;
+        tabs[activeTab].style.color      = "#fff";
+        tabs[activeTab].style.fontWeight = "700";
+        tabs[activeTab].style.transform  = "translateX(4px)";
+      }
+      tabs[activeTab]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  });
+
+  // Close panels on outside click
+  overlay.addEventListener("click", e => {
+    const inSettings = settingsPanel.contains(e.target) || e.target === settingsBtn || settingsBtn.contains(e.target);
+    const inSidebar  = sidebar.contains(e.target)       || e.target === chapBtn    || chapBtn.contains(e.target);
+    if (!inSettings) { settingsPanel.style.display = "none"; settingsBtn.style.opacity = "0.7"; }
+    if (!inSidebar && window.innerWidth < 768)  { sidebar.style.display  = "none"; chapBtn.style.opacity = "0.7"; }
+  });
+}
+
+
+
+loadStories();
+
+// ── Search: mobile icon ↔ desktop input ──────────────
+function getSearchVal() {
+  const dsk = document.getElementById("searchInput");
+  const mob = document.getElementById("searchInputMobile");
+  return (dsk && dsk.offsetParent !== null ? dsk : mob)?.value.toLowerCase() || "";
+}
+function toggleSearch() {
+  const drawer = document.getElementById("searchDrawer");
+  if (!drawer) return;
+  drawer.classList.toggle("open");
+  if (drawer.classList.contains("open")) {
+    setTimeout(() => document.getElementById("searchInputMobile")?.focus(), 50);
+  }
+}
+function onSearchInput(val) {
+  const mob = document.getElementById("searchInputMobile");
+  const dsk = document.getElementById("searchInput");
+  if (mob && mob.value !== val) mob.value = val;
+  if (dsk && dsk.value !== val) dsk.value = val;
+  if (typeof renderStories === "function") renderStories();
+  if (typeof renderLibrary === "function") renderLibrary();
+}
+document.addEventListener("click", e => {
+  const drawer = document.getElementById("searchDrawer");
+  const box    = document.querySelector(".search-box");
+  if (drawer && box && !box.contains(e.target)) drawer.classList.remove("open");
+});
+</script>
+<div id="toast" class="toast"></div>
+</body>
+</html>

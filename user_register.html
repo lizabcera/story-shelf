@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Register</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'DM Sans', sans-serif;
+      background: linear-gradient(135deg, #f2d3f6 0%, #e8c6f0 40%, #d4b0e8 100%);
+      padding: 20px;
+    }
+
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+    body::before {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, #b16bb1, transparent);
+      top: -100px; left: -100px;
+    }
+    body::after {
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, #df40aa, transparent);
+      bottom: -80px; right: -80px;
+    }
+
+    /* ── Card ── */
+    .login-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 40px 40px 32px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow:
+        0 8px 40px rgba(155, 95, 166, 0.2),
+        0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid rgba(255,255,255,0.8);
+      animation: cardIn 0.4s ease;
+    }
+    @keyframes cardIn {
+      from { transform: translateY(24px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    /* ── Branding ── */
+    .brand {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .brand-logo {
+      font-size: 32px;
+      font-weight: 700;
+      color: #9b5fa6;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .brand-logo span { color: #df40aa; }
+    .brand-sub {
+      font-size: 13px;
+      color: #999;
+      font-weight: 400;
+    }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #dba7db, transparent);
+      margin-bottom: 24px;
+    }
+
+    .form-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #3d1a3d;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    /* ── Field group ── */
+    .field-group {
+      margin-bottom: 14px;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #7a3d7a;
+      margin-bottom: 6px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    /* ── Input wrapper ── */
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 11px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: #2d2d2d;
+      background: #f9f4fb;
+      border: 1.5px solid #e2cfdd;
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .input-wrap input:focus {
+      border-color: #b16bb1;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(177, 107, 177, 0.15);
+    }
+    .input-wrap input.has-icon {
+      padding-right: 44px;
+    }
+
+    /* ── Eye toggle ── */
+    .eye-toggle {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #b16bb1;
+      display: flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .eye-toggle:hover {
+      color: #7a3d7a;
+      background: rgba(177, 107, 177, 0.1);
+    }
+    .eye-toggle .material-symbols-outlined {
+      font-size: 20px;
+      user-select: none;
+    }
+
+    /* ── Password strength bar ── */
+    .strength-bar-wrap {
+      margin-top: 6px;
+      height: 4px;
+      background: #eee;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .strength-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+    .strength-label {
+      font-size: 11px;
+      margin-top: 3px;
+      font-weight: 500;
+      color: #aaa;
+      min-height: 14px;
+    }
+
+    /* ── Register button ── */
+    .register-btn {
+      width: 100%;
+      padding: 13px;
+      margin-top: 6px;
+      background: linear-gradient(135deg, #b16bb1 0%, #9b5fa6 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 14px rgba(177, 107, 177, 0.4);
+      letter-spacing: 0.3px;
+    }
+    .register-btn:hover {
+      background: linear-gradient(135deg, #9a52a8 0%, #7a3d7a 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(177, 107, 177, 0.5);
+    }
+    .register-btn:active  { transform: translateY(0); }
+    .register-btn:disabled {
+      background: #ccc;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ── Error ── */
+    .error-msg {
+      min-height: 20px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #e74c3c;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    /* ── Footer link ── */
+    .footer-link {
+      text-align: center;
+      font-size: 13px;
+      color: #888;
+      margin-top: 18px;
+    }
+    .footer-link a {
+      color: #b16bb1;
+      font-weight: 600;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-link a:hover { color: #7a3d7a; text-decoration: underline; }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 480px) {
+      .login-card { padding: 28px 20px 24px; border-radius: 18px; }
+      .brand-logo { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-card">
+    <!-- Branding -->
+    <div class="brand">
+      <span class="brand-logo">Story<span>Shelf</span></span>
+      <span class="brand-sub">Create your reading account</span>
+    </div>
+    <div class="divider"></div>
+
+    <h2 class="form-title">Create Account ✨</h2>
+
+    <!-- Full Name -->
+    <div class="field-group">
+      <label class="field-label" for="fullName">Full Name</label>
+      <div class="input-wrap">
+        <input type="text" id="fullName" placeholder="e.g. Liza Besera" autocomplete="name" required>
+      </div>
+    </div>
+
+    <!-- Username -->
+    <div class="field-group">
+      <label class="field-label" for="username">Username</label>
+      <div class="input-wrap">
+        <input type="text" id="username" placeholder="e.g. layyie" autocomplete="username" required>
+      </div>
+    </div>
+
+    <!-- Email -->
+    <div class="field-group">
+      <label class="field-label" for="email">Email</label>
+      <div class="input-wrap">
+        <input type="email" id="email" placeholder="liza@gmail.com" autocomplete="email" required>
+      </div>
+    </div>
+
+    <!-- Password -->
+    <div class="field-group">
+      <label class="field-label" for="password">Password</label>
+      <div class="input-wrap">
+        <input
+          type="password"
+          id="password"
+          class="has-icon"
+          placeholder="Create a strong password"
+          autocomplete="new-password"
+          oninput="checkStrength(this.value)"
+          required
+        >
+        <button class="eye-toggle" type="button" title="Show / hide password" onclick="togglePassword()">
+          <span class="material-symbols-outlined" id="eyeIcon">visibility</span>
+        </button>
+      </div>
+      <!-- Password strength indicator -->
+      <div class="strength-bar-wrap">
+        <div class="strength-bar" id="strengthBar"></div>
+      </div>
+      <div class="strength-label" id="strengthLabel"></div>
+    </div>
+
+    <!-- Register button -->
+    <button class="register-btn" id="registerBtn" onclick="registerUser()">Create Account</button>
+
+    <!-- Error -->
+    <div class="error-msg" id="error"></div>
+
+    <!-- Login link -->
+    <p class="footer-link">Already have an account? <a href="user_login.html">Login</a></p>
+  </div>
+
+  <script>
+    // ── Show / hide password ─────────────────────────────────
+    function togglePassword() {
+      const input   = document.getElementById("password");
+      const icon    = document.getElementById("eyeIcon");
+      const isShown = input.type === "text";
+      input.type       = isShown ? "password" : "text";
+      icon.textContent = isShown ? "visibility" : "visibility_off";
+    }
+
+    // ── Password strength checker ────────────────────────────
+    function checkStrength(val) {
+      const bar   = document.getElementById("strengthBar");
+      const label = document.getElementById("strengthLabel");
+      let score   = 0;
+      if (val.length >= 8)            score++;
+      if (/[A-Z]/.test(val))          score++;
+      if (/[0-9]/.test(val))          score++;
+      if (/[^A-Za-z0-9]/.test(val))  score++;
+
+      const levels = [
+        { width: "0%",   color: "transparent", text: "" },
+        { width: "25%",  color: "#e74c3c",      text: "Weak" },
+        { width: "50%",  color: "#f39c12",      text: "Fair" },
+        { width: "75%",  color: "#3498db",      text: "Good" },
+        { width: "100%", color: "#45a872",      text: "Strong 💪" },
+      ];
+      const lv = val.length === 0 ? levels[0] : levels[score] || levels[1];
+      bar.style.width      = lv.width;
+      bar.style.background = lv.color;
+      label.textContent    = lv.text;
+      label.style.color    = lv.color;
+    }
+
+    // ── Register ────────────────────────────────────────────
+    async function registerUser() {
+      const fullName = document.getElementById("fullName").value.trim();
+      const username = document.getElementById("username").value.trim();
+      const email    = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const error    = document.getElementById("error");
+      const btn      = document.getElementById("registerBtn");
+
+      error.textContent = "";
+
+      if (!fullName || !username || !email || !password) {
+        error.textContent = "All fields are required!";
+        return;
+      }
+      if (password.length < 6) {
+        error.textContent = "Password must be at least 6 characters.";
+        return;
+      }
+
+      // Loading state
+      btn.disabled  = true;
+      btn.innerHTML = '<span class="spinner"></span> Creating account…';
+
+      try {
+        const res  = await fetch("http://localhost:5000/api/users/register", {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({ fullName, username, email, password })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.status === "success") {
+          // Show success then redirect to login page
+          btn.innerHTML    = `✓ Account created!`;
+          btn.style.background  = "linear-gradient(135deg, #45a872, #2e7a52)";
+          btn.style.boxShadow   = "0 4px 18px rgba(69,168,114,0.5)";
+          setTimeout(() => { window.location.replace("user_login.html"); }, 800);
+        } else {
+          error.textContent = data.message || "Registration failed.";
+          btn.disabled  = false;
+          btn.innerHTML = "Create Account";
+        }
+      } catch (err) {
+        error.textContent = "Network error. Please try again.";
+        btn.disabled  = false;
+        btn.innerHTML = "Create Account";
+        console.error(err);
+      }
+    }
+
+    // Allow Enter key to submit
+    document.addEventListener("keydown", e => {
+      if (e.key === "Enter") registerUser();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - StoryShelf</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'DM Sans', sans-serif;
+      background: linear-gradient(135deg, #f2d3f6 0%, #e8c6f0 40%, #d4b0e8 100%);
+      padding: 20px;
+    }
+
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+    body::before {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, #b16bb1, transparent);
+      top: -100px; left: -100px;
+    }
+    body::after {
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, #df40aa, transparent);
+      bottom: -80px; right: -80px;
+    }
+
+    /* ── Card ── */
+    .login-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      padding: 44px 40px 36px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow:
+        0 8px 40px rgba(155, 95, 166, 0.2),
+        0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid rgba(255,255,255,0.8);
+      animation: cardIn 0.4s ease;
+    }
+    @keyframes cardIn {
+      from { transform: translateY(24px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%       { transform: translateX(-8px); }
+      40%       { transform: translateX(8px); }
+      60%       { transform: translateX(-5px); }
+      80%       { transform: translateX(5px); }
+    }
+    .shake { animation: shake 0.4s ease; }
+
+    /* ── Branding ── */
+    .brand { text-align: center; margin-bottom: 28px; }
+    .brand-logo { font-size: 32px; font-weight: 700; color: #9b5fa6; display: block; margin-bottom: 4px; }
+    .brand-logo span { color: #df40aa; }
+    .brand-sub { font-size: 13px; color: #999; font-weight: 400; }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(to right, transparent, #dba7db, transparent);
+      margin-bottom: 28px;
+    }
+
+    .form-title { font-size: 20px; font-weight: 700; color: #3d1a3d; margin-bottom: 22px; text-align: center; }
+
+    /* ── Field group ── */
+    .field-group { margin-bottom: 16px; }
+    .field-label {
+      display: block; font-size: 12px; font-weight: 600; color: #7a3d7a;
+      margin-bottom: 6px; letter-spacing: 0.4px; text-transform: uppercase;
+    }
+
+    /* ── Input wrap ── */
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-wrap input {
+      width: 100%; padding: 12px 16px; font-family: 'DM Sans', sans-serif;
+      font-size: 14px; color: #2d2d2d; background: #f9f4fb;
+      border: 1.5px solid #e2cfdd; border-radius: 12px; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .input-wrap input::placeholder { color: #bbb; }
+    .input-wrap input:focus {
+      border-color: #b16bb1; background: #fff;
+      box-shadow: 0 0 0 3px rgba(177, 107, 177, 0.15);
+    }
+    .input-wrap input.has-icon { padding-right: 44px; }
+
+    /* ── Eye toggle ── */
+    .eye-toggle {
+      position: absolute; right: 12px; background: none; border: none;
+      cursor: pointer; color: #b16bb1; display: flex; align-items: center;
+      padding: 4px; border-radius: 6px; transition: color 0.2s, background 0.2s;
+    }
+    .eye-toggle:hover { color: #7a3d7a; background: rgba(177, 107, 177, 0.1); }
+    .eye-toggle .material-symbols-outlined { font-size: 20px; user-select: none; }
+
+    /* ── Admin badge ── */
+    .admin-badge {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      background: linear-gradient(135deg, rgba(155,95,166,0.1), rgba(223,64,170,0.08));
+      border: 1px solid rgba(177,107,177,0.25);
+      border-radius: 999px; padding: 6px 16px;
+      font-size: 12px; font-weight: 600; color: #7a3d7a;
+      margin-bottom: 20px;
+    }
+    .admin-badge .material-symbols-outlined { font-size: 16px; color: #b16bb1; }
+
+    /* ── Login button ── */
+    .login-btn {
+      width: 100%; padding: 13px; margin-top: 8px;
+      background: linear-gradient(135deg, #b16bb1 0%, #9b5fa6 100%);
+      color: white; border: none; border-radius: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 4px 14px rgba(177, 107, 177, 0.4);
+      letter-spacing: 0.3px;
+    }
+    .login-btn:hover {
+      background: linear-gradient(135deg, #9a52a8 0%, #7a3d7a 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(177, 107, 177, 0.5);
+    }
+    .login-btn:active  { transform: translateY(0); }
+    .login-btn:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; transform: none; }
+
+    /* ── Error ── */
+    .error-msg {
+      min-height: 20px; margin-top: 10px; font-size: 13px;
+      color: #e74c3c; text-align: center; font-weight: 500;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .error-msg .material-symbols-outlined { font-size: 16px; }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block; width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.4); border-top-color: white;
+      border-radius: 50%; animation: spin 0.7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 480px) {
+      .login-card { padding: 32px 24px 28px; border-radius: 18px; }
+      .brand-logo  { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-card" id="loginCard">
+    <!-- Branding -->
+    <div class="brand">
+      <span class="brand-logo">Story<span>Shelf</span></span>
+      <span class="brand-sub">Your personal reading space</span>
+    </div>
+    <div class="divider"></div>
+
+    <!-- Admin badge -->
+    <div class="admin-badge">
+      <span class="material-symbols-outlined">admin_panel_settings</span>
+      Admin Portal
+    </div>
+
+    <h2 class="form-title">Welcome back 👋</h2>
+
+    <!-- Username -->
+    <div class="field-group">
+      <label class="field-label" for="username">Username</label>
+      <div class="input-wrap">
+        <input type="text" id="username" placeholder="Enter admin username" autocomplete="username" required>
+      </div>
+    </div>
+
+    <!-- Password -->
+    <div class="field-group">
+      <label class="field-label" for="password">Password</label>
+      <div class="input-wrap">
+        <input type="password" id="password" class="has-icon" placeholder="Enter your password" autocomplete="current-password" required>
+        <button class="eye-toggle" type="button" onclick="togglePassword()" title="Show / hide password">
+          <span class="material-symbols-outlined" id="eyeIcon">visibility</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Login button -->
+    <button class="login-btn" id="loginBtn" onclick="login()">Login</button>
+
+    <!-- Error -->
+    <div class="error-msg" id="error"></div>
+  </div>
+
+  <script>
+    if (localStorage.getItem("isAdminLoggedIn") === "true") {
+      window.location.href = "admin_pages/home.html";
+    }
+
+    // ── Show / hide password ─────────────────────────────
+    function togglePassword() {
+      const input   = document.getElementById("password");
+      const icon    = document.getElementById("eyeIcon");
+      const isShown = input.type === "text";
+      input.type       = isShown ? "password" : "text";
+      icon.textContent = isShown ? "visibility" : "visibility_off";
+    }
+
+    // ── Login ────────────────────────────────────────────
+    async function login() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const errorDiv = document.getElementById("error");
+      const btn      = document.getElementById("loginBtn");
+      const card     = document.getElementById("loginCard");
+
+      errorDiv.innerHTML = "";
+
+      if (!username || !password) {
+        errorDiv.innerHTML = `<span class="material-symbols-outlined">warning</span> Please enter username and password`;
+        card.classList.add("shake");
+        setTimeout(() => card.classList.remove("shake"), 400);
+        return;
+      }
+
+      // Loading state
+      btn.disabled  = true;
+      btn.innerHTML = `<span class="spinner"></span> Signing in…`;
+
+      try {
+        const response = await fetch("http://localhost:5000/api/admin/login", {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({ username, password })
+        });
+
+        if (!response.ok) throw new Error("Server response error");
+
+        const data = await response.json();
+
+        if (data.success === true) {
+          // Success flash
+          btn.innerHTML    = `✓ Welcome back!`;
+          btn.style.background  = "linear-gradient(135deg, #45a872, #2e7a52)";
+          btn.style.boxShadow   = "0 4px 18px rgba(69,168,114,0.5)";
+
+          localStorage.setItem("isAdminLoggedIn", "true");
+          localStorage.setItem("adminUser", JSON.stringify(data.user));
+
+          setTimeout(() => { window.location.href = "admin_pages/home.html"; }, 600);
+        } else {
+          errorDiv.innerHTML = `<span class="material-symbols-outlined">lock</span> ${data.message || "Invalid username or password"}`;
+          card.classList.add("shake");
+          setTimeout(() => card.classList.remove("shake"), 400);
+          btn.disabled  = false;
+          btn.innerHTML = "Login";
+        }
+      } catch (error) {
+        console.error("Login error:", error);
+        errorDiv.innerHTML = `<span class="material-symbols-outlined">wifi_off</span> Cannot connect to server`;
+        card.classList.add("shake");
+        setTimeout(() => card.classList.remove("shake"), 400);
+        btn.disabled  = false;
+        btn.innerHTML = "Login";
+      }
+    }
+
+    // Enter key submits
+    document.addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+  </script>
+</body>
+</html>

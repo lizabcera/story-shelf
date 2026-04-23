@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Profile - StoryShelf</title>
+<link rel="stylesheet" href="../assets/css/global.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+<style>
+  /* ════════════════════════════════════════
+     COVER PHOTO
+  ════════════════════════════════════════ */
+  .cover-wrapper {
+    position: relative;
+    width: 100%;
+    height: 180px; /* mobile base */
+    overflow: hidden;
+    background: linear-gradient(135deg, #e2cfdd, #d4b0e8);
+    cursor: pointer;
+  }
+  .cover-wrapper img#coverPhoto {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform 0.4s ease, filter 0.3s ease;
+  }
+  .cover-wrapper:hover img#coverPhoto { transform: scale(1.03); filter: brightness(0.75); }
+
+  .cover-overlay {
+    position: absolute; inset: 0;
+    background: rgba(60,20,60,0);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.3s ease;
+  }
+  .cover-wrapper:hover .cover-overlay { background: rgba(60,20,60,0.35); }
+  .cover-overlay-content {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    color: white; opacity: 0; transition: opacity 0.3s ease; pointer-events: none;
+  }
+  .cover-wrapper:hover .cover-overlay-content { opacity: 1; }
+  .cover-overlay-content .material-symbols-outlined { font-size: 32px; }
+  .cover-overlay-content span.label { font-size: 13px; font-weight: 600; }
+
+  .cover-edit-btn {
+    position: absolute; bottom: 10px; right: 12px;
+    background: rgba(255,255,255,0.9); color: #7a3d7a;
+    border: none; border-radius: 999px; padding: 6px 14px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 3px 12px rgba(0,0,0,0.2);
+    transition: all 0.2s ease; opacity: 0; pointer-events: none;
+  }
+  .cover-wrapper:hover .cover-edit-btn { opacity: 1; pointer-events: all; transform: translateY(-2px); }
+  .cover-edit-btn:hover { background: #b16bb1; color: white; }
+  .cover-edit-btn .material-symbols-outlined { font-size: 15px; }
+
+  .cover-uploading {
+    position: absolute; inset: 0; background: rgba(60,20,60,0.6);
+    display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 10px; color: white;
+    font-size: 13px; font-weight: 600; z-index: 5;
+  }
+  .cover-uploading.show { display: flex; }
+  .cover-uploading .spinner-lg {
+    width: 28px; height: 28px; border: 3px solid rgba(255,255,255,0.3);
+    border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+
+  /* ════════════════════════════════════════
+     PROFILE BAR
+  ════════════════════════════════════════ */
+  .profile-bar {
+    display: flex;
+    flex-direction: column;  /* mobile: stacked */
+    align-items: center;
+    padding: 0 16px;
+    margin-top: -50px;
+    gap: 0;
+    position: relative; z-index: 2;
+  }
+
+  .avatar-wrapper {
+    position: relative; flex-shrink: 0; cursor: pointer;
+  }
+  .avatar-wrapper img#profileAvatar {
+    width: 100px; height: 100px; /* mobile size */
+    border-radius: 50%; border: 4px solid rgb(204, 152, 197); object-fit: cover;
+    box-shadow: 0 4px 20px rgba(155,95,166,0.35);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, filter 0.3s ease;
+    display: block;
+  }
+  .avatar-wrapper:hover img#profileAvatar {
+    transform: scale(1.05); filter: brightness(0.75);
+    box-shadow: 0 6px 28px rgba(155,95,166,0.5);
+  }
+  .avatar-edit-overlay {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: rgba(60,20,60,0.5);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; opacity: 0; transition: opacity 0.25s ease; border: 4px solid white;
+  }
+  .avatar-wrapper:hover .avatar-edit-overlay { opacity: 1; }
+  .avatar-edit-overlay .material-symbols-outlined { color: white; font-size: 20px; }
+  .avatar-edit-overlay span.label { color: white; font-size: 10px; font-weight: 600; }
+
+  .avatar-uploading {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: rgba(60,20,60,0.65); border: 4px solid white;
+    display: none; align-items: center; justify-content: center; z-index: 5;
+  }
+  .avatar-uploading.show { display: flex; }
+  .avatar-uploading .spinner-sm {
+    width: 22px; height: 22px; border: 3px solid rgba(255,255,255,0.3);
+    border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+
+  .profile-details {
+    margin-top: 10px;
+    display: flex; flex-direction: column;
+    align-items: center; /* mobile: centered */
+    text-align: center;
+    gap: 3px; padding-bottom: 4px;
+  }
+  .profile-details h2  { font-size: 20px; font-weight: 700; color: #2d2d2d; margin: 0; }
+  .profile-details .username    { color: #9b5fa6; font-size: 13px; font-weight: 600; }
+  .profile-details .joined-date { font-size: 12px; color: #888; }
+
+  .edit-profile-btn {
+    margin-top: 10px; padding: 8px 18px;
+    background: linear-gradient(135deg, #b16bb1, #7a3d7a);
+    color: white; border: none; border-radius: 999px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 3px 12px rgba(177,107,177,0.4);
+    transition: all 0.2s ease;
+  }
+  .edit-profile-btn:hover { filter: brightness(1.1); background: #e065bb;; transform: translateY(-2px); box-shadow: 0 5px 18px rgba(177,107,177,0.55); }
+  .edit-profile-btn .material-symbols-outlined { font-size: 15px; }
+
+  /* ════════════════════════════════════════
+     PROFILE CONTENT CARDS
+  ════════════════════════════════════════ */
+  .profile-content {
+    padding: 16px;
+    display: grid;
+    grid-template-columns: 1fr; /* mobile: 1 col */
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .info-card {
+    background: white; border-radius: 14px; padding: 16px 18px;
+    box-shadow: 0 2px 12px rgba(155,95,166,0.12);
+    border: 1px solid rgba(219,167,219,0.3);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .info-card:hover { box-shadow: 0 4px 20px rgba(155,95,166,0.2); transform: translateY(-2px); }
+  .info-card h4 {
+    font-size: 11px; font-weight: 700; color: #b16bb1;
+    text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .info-card h4 .material-symbols-outlined { font-size: 15px; }
+
+  .info-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid #f5eff5;
+    font-size: 13px; color: #2d2d2d;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .material-symbols-outlined { font-size: 17px; color: #b16bb1; flex-shrink: 0; }
+  .info-row .val  { font-weight: 500; word-break: break-all; }
+  .info-row .lbl  { font-size: 10px; color: #aaa; display: block; }
+
+  /* ════════════════════════════════════════
+     MODAL
+  ════════════════════════════════════════ */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(60,20,60,0.6); backdrop-filter: blur(6px);
+    justify-content: center; align-items: center;
+    z-index: 1000; padding: 14px;
+  }
+  .edit-modal {
+    background: linear-gradient(160deg, #f5eef5 0%, #e2cfdd 100%);
+    width: 100%; max-width: 420px; border-radius: 20px;
+    padding: 24px 18px 22px; position: relative;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(80,30,80,0.35);
+    animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    border: 1px solid rgba(255,255,255,0.6);
+  }
+  @keyframes popIn {
+    from { transform: scale(0.88) translateY(20px); opacity: 0; }
+    to   { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .edit-modal h3 { text-align: center; font-size: 17px; font-weight: 700; color: #3d1a3d; margin-bottom: 18px; }
+  .close-modal-btn {
+    position: absolute; top: 12px; right: 12px;
+    width: 28px; height: 28px; border: none; border-radius: 50%;
+    background: rgba(255,255,255,0.8); color: #9b5fa6; font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .close-modal-btn:hover { background: #e74c3c; color: white; transform: rotate(90deg); }
+
+  .edit-field { margin-bottom: 13px; }
+  .edit-field label {
+    display: block; font-size: 11px; font-weight: 700;
+    color: #7a3d7a; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px;
+  }
+  .edit-field input[type="text"],
+  .edit-field input[type="email"] {
+    width: 100%; padding: 10px 13px; border: 1.5px solid rgba(177,107,177,0.3);
+    border-radius: 10px; box-sizing: border-box; font-family: inherit;
+    font-size: 14px; background: rgba(255,255,255,0.85); color: #2d2d2d;
+    outline: none; transition: all 0.2s ease;
+  }
+  .edit-field input:focus {
+    border-color: #b16bb1; background: white;
+    box-shadow: 0 0 0 3px rgba(177,107,177,0.15);
+  }
+  .save-profile-btn {
+    width: 100%; margin-top: 16px; padding: 12px;
+    background: #e065bb;
+    color: white; border: none; border-radius: 999px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(177,107,177,0.4);
+    transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .save-profile-btn:hover {background: #e065bb; filter: brightness(1.08); transform: translateY(-1px); }
+  .save-profile-btn:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; transform: none; }
+  .save-profile-btn .material-symbols-outlined { font-size: 17px; }
+
+  /* ════════════════════════════════════════
+     TOAST
+  ════════════════════════════════════════ */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%;
+    
+    transform: translateX(-50%) translateY(80px);
+    background: #3d1a3d; color: white; padding: 10px 20px;
+    border-radius: 999px; font-size: 13px; font-weight: 600;
+    z-index: 9999; box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+    opacity: 0; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.success { background: linear-gradient(135deg, #45a872, #2e7a52); }
+  .toast.error   { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ════════════════════════════════════════
+     RESPONSIVE BREAKPOINTS
+  ════════════════════════════════════════ */
+
+  /* sm ≥ 480px */
+  @media (min-width: 480px) {
+    .cover-wrapper { height: 200px; }
+    .profile-bar { margin-top: -52px; }
+    .avatar-wrapper img#profileAvatar { width: 104px; height: 104px; }
+  }
+
+  /* md ≥ 600px — side-by-side profile bar */
+  @media (min-width: 600px) {
+    .cover-wrapper { height: 240px; }
+    .profile-bar {
+      flex-direction: row;
+      align-items: flex-end;
+      margin-top: -58px;
+      padding: 0 20px;
+      gap: 16px;
+    }
+    .avatar-wrapper img#profileAvatar { width: 116px; height: 116px; }
+    .profile-details {
+      margin-top: 58px;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .profile-details h2 { font-size: 22px; }
+    .profile-content {
+      grid-template-columns: 1fr 1fr;
+      padding: 18px 20px;
+    }
+  }
+
+  /* lg ≥ 768px */
+  @media (min-width: 768px) {
+    .cover-wrapper { height: 280px; }
+    .profile-bar { padding: 0 24px; margin-top: -62px; gap: 18px; }
+    .avatar-wrapper img#profileAvatar { width: 128px; height: 128px; }
+    .profile-details { margin-top: 62px; }
+    .profile-details h2 { font-size: 24px; }
+    .profile-content { padding: 20px 24px; gap: 14px; }
+  }
+
+  /* xl ≥ 1024px */
+  @media (min-width: 1024px) {
+    .cover-wrapper { height: 300px; }
+    .profile-bar { padding: 0 32px; margin-top: -68px; }
+    .avatar-wrapper img#profileAvatar { width: 136px; height: 136px; }
+    .profile-details { margin-top: 68px; }
+    .profile-details h2 { font-size: 26px; }
+    .profile-content {
+      grid-template-columns: 1fr 1fr 1fr;
+      max-width: 960px;
+      padding: 22px 32px;
+    }
+  }
+
+  /* 2xl ≥ 1280px */
+  @media (min-width: 1280px) {
+    .cover-wrapper { height: 320px; }
+    .avatar-wrapper img#profileAvatar { width: 144px; height: 144px; }
+    .profile-details h2 { font-size: 28px; }
+  }
+
+  /* ════════════════════════════════════════
+     HEADER FIXES — prevent overflow / text clipping
+  ════════════════════════════════════════ */
+  .header { overflow: visible !important; }
+  .header-left { overflow: visible !important; }
+  .navbar { overflow: visible !important; }
+  .navbar a { flex-shrink: 0 !important; }
+
+  /* Mobile (< 768px): search = icon only */
+  .search-box input.desktop-search { display: none !important; }
+  .search-icon-btn { display: flex !important; }
+
+  /* Desktop (≥ 768px): search = full input, hide icon */
+  @media (min-width: 768px) {
+    .search-box input.desktop-search {
+      display: block !important;
+      width: 160px; padding: 7px 14px; font-size: 13px; font-family: inherit;
+      border-radius: 999px; border: 1.5px solid transparent; outline: none;
+      background: rgba(255,255,255,0.8); color: #2d2d2d;
+      box-shadow: 2px 2px 6px rgba(200,100,220,0.25);
+      transition: width 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .search-box input.desktop-search:focus {
+      width: 190px; border-color: #b16bb1;
+      box-shadow: 0 0 0 3px rgba(177,107,177,0.15); background: #fff;
+    }
+    .search-icon-btn { display: none !important; }
+    .search-drawer   { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<script>
+  (function() {
+    var key      = "isUserLoggedIn";
+    var redirect = "../user_login.html";
+
+    function kick() {
+      // Clear everything and hard-navigate — no history entry left
+      sessionStorage.removeItem("__auth_ok__");
+      window.location.replace(redirect);
+    }
+
+    // 1. Immediate check
+    if (localStorage.getItem(key) !== "true") { kick(); return; }
+
+    // 2. Mark session so bfcache pages can verify
+    sessionStorage.setItem("__auth_ok__", "1");
+
+    // 3. Back-button / bfcache restore check
+    window.addEventListener("pageshow", function(evt) {
+      if (localStorage.getItem(key) !== "true") {
+        kick();
+      }
+    });
+
+    // 4. Storage event — fires in same tab when localStorage changes
+    window.addEventListener("storage", function(evt) {
+      if (evt.key === key && evt.newValue !== "true") {
+        kick();
+      }
+    });
+  })();
+</script>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <h1 class="storyshelf">Story<span>Shelf</span></h1>
+    <nav class="navbar">
+      <a href="home.html">Stories</a>
+      <a href="library.html">Library</a>
+    </nav>
+  </div>
+  <div class="header-right">
+    <div class="search-box">
+      <!-- Mobile: icon only -->
+      <button class="search-icon-btn" onclick="toggleSearch()" title="Search">
+        <span class="material-symbols-outlined">search</span>
+      </button>
+      <!-- Mobile: dropdown drawer -->
+      <div class="search-drawer" id="searchDrawer">
+        <input type="text" id="searchInputMobile" placeholder="Search stories" oninput="onSearchInput(this.value)" autocomplete="off">
+      </div>
+      <!-- Desktop: inline input -->
+      <input type="text" id="searchInput" class="desktop-search" oninput="onSearchInput(this.value)" placeholder="Search stories">
+    </div>
+    <div class="avatar">
+      <a href="profile.html">
+        <img id="navAvatar" src="../assets/images/default-avatar.png" alt="Profile">
+      </a>
+    </div>
+    <button class="logout-btn" onclick="logoutUser()">
+      <span class="material-symbols-outlined">logout</span>
+    </button>
+  </div>
+</div>
+
+<!-- Cover photo -->
+<div class="cover-wrapper" onclick="document.getElementById('quickCoverInput').click()" title="Click to change cover photo">
+  <img id="coverPhoto" src="../assets/images/default-cover.jpg" alt="Cover Photo">
+  <div class="cover-overlay">
+    <div class="cover-overlay-content">
+      <span class="material-symbols-outlined">photo_camera</span>
+      <span class="label">Change Cover Photo</span>
+    </div>
+  </div>
+  <button class="cover-edit-btn" onclick="event.stopPropagation(); document.getElementById('quickCoverInput').click()">
+    <span class="material-symbols-outlined">photo_camera</span> Change Cover
+  </button>
+  <div class="cover-uploading" id="coverUploading">
+    <div class="spinner-lg"></div>
+    <span>Uploading…</span>
+  </div>
+</div>
+
+<!-- Hidden file inputs -->
+<input type="file" id="quickAvatarInput" accept="image/*" style="display:none" onchange="quickUploadAvatar(this)">
+<input type="file" id="quickCoverInput"  accept="image/*" style="display:none" onchange="quickUploadCover(this)">
+
+<!-- Profile bar -->
+<div class="profile-bar">
+  <div class="avatar-wrapper" onclick="document.getElementById('quickAvatarInput').click()" title="Click to change profile picture">
+    <img id="profileAvatar" src="../assets/images/default-avatar.png" alt="Profile">
+    <div class="avatar-edit-overlay">
+      <span class="material-symbols-outlined">photo_camera</span>
+      <span class="label">Change</span>
+    </div>
+    <div class="avatar-uploading" id="avatarUploading">
+      <div class="spinner-sm"></div>
+    </div>
+  </div>
+  <div class="profile-details">
+    <h2 id="fullName">Full Name</h2>
+    <p class="username" id="usernameDisplay">@username</p>
+    <p class="joined-date" id="joinedDate">Joined</p>
+    <button class="edit-profile-btn" onclick="openEditModal()">
+      <span class="material-symbols-outlined">edit</span> Edit Details
+    </button>
+  </div>
+</div>
+
+<!-- Profile info cards -->
+<div class="profile-content">
+  <div class="info-card">
+    <h4><span class="material-symbols-outlined">person</span> Account Info</h4>
+    <div class="info-row">
+      <span class="material-symbols-outlined">badge</span>
+      <div><span class="lbl">Full Name</span><span class="val" id="infoFullName">—</span></div>
+    </div>
+    <div class="info-row">
+      <span class="material-symbols-outlined">alternate_email</span>
+      <div><span class="lbl">Username</span><span class="val" id="infoUsername">—</span></div>
+    </div>
+    <div class="info-row">
+      <span class="material-symbols-outlined">mail</span>
+      <div><span class="lbl">Email</span><span class="val" id="infoEmail">—</span></div>
+    </div>
+  </div>
+  <div class="info-card">
+    <h4><span class="material-symbols-outlined">calendar_today</span> Activity</h4>
+    <div class="info-row">
+      <span class="material-symbols-outlined">login</span>
+      <div><span class="lbl">Member Since</span><span class="val" id="infoJoined">—</span></div>
+    </div>
+    <div class="info-row">
+      <span class="material-symbols-outlined">auto_stories</span>
+      <div><span class="lbl">Library Stories</span><span class="val" id="infoLibrary">0 stories</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT DETAILS MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="edit-modal">
+    <button class="close-modal-btn" onclick="closeEditModal()">✕</button>
+    <h3>✏ Edit Details</h3>
+    <div class="edit-field">
+      <label>Full Name</label>
+      <input type="text" id="editFullName" placeholder="Your full name">
+    </div>
+    <div class="edit-field">
+      <label>Username</label>
+      <input type="text" id="editUsername" placeholder="@username">
+    </div>
+    <div class="edit-field">
+      <label>Email</label>
+      <input type="email" id="editEmail" placeholder="you@example.com">
+    </div>
+    <button class="save-profile-btn" id="saveBtn" onclick="saveDetails()">
+      <span class="material-symbols-outlined">save</span> Save Changes
+    </button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const API_BASE  = "http://localhost:5000/api/users";
+  let currentUser = JSON.parse(localStorage.getItem("currentUser")) || {};
+
+  function imgUrl(p) {
+    if (!p) return null;
+    if (p.startsWith("data:image") || p.startsWith("http")) return p;
+    if (p.startsWith("../")) return p;
+    return `http://localhost:5000/${p}`;
+  }
+
+  function showToast(msg, type = "success") {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.className = `toast ${type} show`;
+    setTimeout(() => t.classList.remove("show"), 2800);
+  }
+
+  function loadProfile() {
+    const av = imgUrl(currentUser.avatar) || "../assets/images/default-avatar.png";
+    const cv = imgUrl(currentUser.cover)  || "../assets/images/default-cover.jpg";
+    document.getElementById("profileAvatar").src         = av;
+    document.getElementById("navAvatar").src             = av;
+    document.getElementById("coverPhoto").src            = cv;
+    document.getElementById("fullName").innerText        = currentUser.fullName || "Full Name";
+    document.getElementById("usernameDisplay").innerText = `@${currentUser.username || "username"}`;
+    const joined  = new Date(currentUser.created_at || currentUser.joined || Date.now());
+    const dateStr = joined.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+    document.getElementById("joinedDate").innerText  = `Joined ${dateStr}`;
+    document.getElementById("infoFullName").innerText = currentUser.fullName || "—";
+    document.getElementById("infoUsername").innerText = `@${currentUser.username || "—"}`;
+    document.getElementById("infoEmail").innerText    = currentUser.email || "—";
+    document.getElementById("infoJoined").innerText   = dateStr;
+    const libIds = JSON.parse(localStorage.getItem(`userLibrary_${currentUser.id || "anonymous"}`)) || [];
+    document.getElementById("infoLibrary").innerText = `${libIds.length} ${libIds.length === 1 ? "story" : "stories"}`;
+  }
+  loadProfile();
+
+  async function quickUploadAvatar(input) {
+    const file = input.files[0];
+    if (!file || !currentUser.id) return;
+    document.getElementById("avatarUploading").classList.add("show");
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById("profileAvatar").src = e.target.result;
+      document.getElementById("navAvatar").src      = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    const fd = new FormData();
+    fd.append("fullName", currentUser.fullName || "");
+    fd.append("username", currentUser.username || "");
+    fd.append("email",    currentUser.email    || "");
+    fd.append("avatar",   file);
+    try {
+      const res  = await fetch(`${API_BASE}/${currentUser.id}`, { method: "PUT", body: fd });
+      const data = await res.json();
+      if (res.ok && data.status === "success") {
+        currentUser = { ...currentUser, ...data.user };
+        localStorage.setItem("currentUser", JSON.stringify(currentUser));
+        loadProfile();
+        showToast("✓ Profile picture updated!", "success");
+      } else { showToast(data.message || "Upload failed.", "error"); loadProfile(); }
+    } catch { showToast("Network error. Please try again.", "error"); loadProfile(); }
+    finally  { document.getElementById("avatarUploading").classList.remove("show"); input.value = ""; }
+  }
+
+  async function quickUploadCover(input) {
+    const file = input.files[0];
+    if (!file || !currentUser.id) return;
+    document.getElementById("coverUploading").classList.add("show");
+    const reader = new FileReader();
+    reader.onload = e => { document.getElementById("coverPhoto").src = e.target.result; };
+    reader.readAsDataURL(file);
+    const fd = new FormData();
+    fd.append("fullName", currentUser.fullName || "");
+    fd.append("username", currentUser.username || "");
+    fd.append("email",    currentUser.email    || "");
+    fd.append("cover",    file);
+    try {
+      const res  = await fetch(`${API_BASE}/${currentUser.id}`, { method: "PUT", body: fd });
+      const data = await res.json();
+      if (res.ok && data.status === "success") {
+        currentUser = { ...currentUser, ...data.user };
+        localStorage.setItem("currentUser", JSON.stringify(currentUser));
+        loadProfile();
+        showToast("✓ Cover photo updated!", "success");
+      } else { showToast(data.message || "Upload failed.", "error"); loadProfile(); }
+    } catch { showToast("Network error. Please try again.", "error"); loadProfile(); }
+    finally  { document.getElementById("coverUploading").classList.remove("show"); input.value = ""; }
+  }
+
+  function openEditModal() {
+    document.getElementById("editModal").style.display = "flex";
+    document.getElementById("editFullName").value = currentUser.fullName || "";
+    document.getElementById("editUsername").value = currentUser.username || "";
+    document.getElementById("editEmail").value    = currentUser.email    || "";
+  }
+  function closeEditModal() { document.getElementById("editModal").style.display = "none"; }
+  document.getElementById("editModal").addEventListener("click", e => {
+    if (e.target === document.getElementById("editModal")) closeEditModal();
+  });
+
+  async function saveDetails() {
+    if (!currentUser.id) { showToast("Session error. Please log in again.", "error"); return; }
+    const saveBtn = document.getElementById("saveBtn");
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = `<span style="display:inline-block;width:15px;height:15px;border:2px solid rgba(255,255,255,0.4);border-top-color:white;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:6px;"></span> Saving…`;
+    const fd = new FormData();
+    fd.append("fullName", document.getElementById("editFullName").value.trim());
+    fd.append("username", document.getElementById("editUsername").value.trim());
+    fd.append("email",    document.getElementById("editEmail").value.trim());
+    try {
+      const res  = await fetch(`${API_BASE}/${currentUser.id}`, { method: "PUT", body: fd });
+      const data = await res.json();
+      if (res.ok && data.status === "success") {
+        currentUser = { ...currentUser, ...data.user };
+        localStorage.setItem("currentUser", JSON.stringify(currentUser));
+        loadProfile(); closeEditModal();
+        showToast("✓ Profile updated successfully!", "success");
+      } else { showToast(data.message || "Update failed.", "error"); }
+    } catch { showToast("Network error. Please try again.", "error"); }
+    finally {
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = `<span class="material-symbols-outlined">save</span> Save Changes`;
+    }
+  }
+
+  function logoutUser() {
+    localStorage.removeItem("isUserLoggedIn");
+    localStorage.removeItem("currentUser");
+    sessionStorage.clear();
+    // Replace so back button can't return, then force reload to clear bfcache
+    window.location.replace("../user_login.html");
+  }
+
+  // ── Search helpers ────────────────────────────────
+  function toggleSearch() {
+    const drawer = document.getElementById("searchDrawer");
+    if (!drawer) return;
+    drawer.classList.toggle("open");
+    if (drawer.classList.contains("open")) {
+      setTimeout(() => document.getElementById("searchInputMobile")?.focus(), 50);
+    }
+  }
+  function onSearchInput(val) {
+    const mob = document.getElementById("searchInputMobile");
+    const dsk = document.getElementById("searchInput");
+    if (mob && mob.value !== val) mob.value = val;
+    if (dsk && dsk.value !== val) dsk.value = val;
+  }
+  document.addEventListener("click", e => {
+    const drawer = document.getElementById("searchDrawer");
+    const box    = document.querySelector(".search-box");
+    if (drawer && box && !box.contains(e.target)) drawer.classList.remove("open");
+  });
+</script>
+</body>
+</html>   
